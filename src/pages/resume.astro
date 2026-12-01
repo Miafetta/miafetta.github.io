@@ -13,8 +13,10 @@ if (!resumePost) {
 }
 
 const { Content, headings } = await render(resumePost);
+const resumeDescription =
+	"沈可瑞（Kerui Shen / Miafetta）的个人简介与简历：西安交通大学计算机科学与技术本科生，研究兴趣涵盖 AI 基础设施、计算机网络与大语言模型，包含项目经历、论文与专利信息。";
 ---
-<MainGridLayout title={i18n(I18nKey.resume)} description={i18n(I18nKey.resume)} headings={headings} showToc={true}>
+<MainGridLayout title={i18n(I18nKey.resume)} description={resumeDescription} headings={headings} showToc={true}>
     <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32">
         <div class="card-base z-10 px-9 py-6 relative w-full ">
             <Markdown class="mt-2">
