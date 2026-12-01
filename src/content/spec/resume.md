@@ -2,7 +2,7 @@
 numbering: none
 ---
 
-<span style="font-weight:bold; font-size:2em;">沈可瑞 / Craig Shen / Kerui Shen</span>
+<h1 class="not-prose" style="font-weight:bold; font-size:2em; line-height:1.75; margin:0 0 1.25rem; color:var(--tw-prose-body);">沈可瑞 / Craig Shen / Kerui Shen</h1>
 
 ## About Me
 

@@ -2,7 +2,7 @@
 numbering: none
 ---
 
-<span style="font-weight:bold; font-size:2em;">Miafetta's Café</span>
+<h1 class="not-prose" style="font-weight:bold; font-size:2em; line-height:1.75; margin:0 0 1.25rem; color:var(--tw-prose-body);">Miafetta's Café</h1>
 
 ## 友情链接
 

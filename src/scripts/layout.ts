@@ -142,6 +142,27 @@ function init() {
 /* Load settings when entering the site */
 init();
 
+function isHomePathname(pathname: string): boolean {
+	const base = import.meta.env.BASE_URL.replace(/^\/|\/$/g, "").toLowerCase();
+	const current = pathname.replace(/^\/|\/$/g, "").toLowerCase();
+	return current === base;
+}
+
+function syncNavbarSiteTitleTag() {
+	const current = document.getElementById("navbar-site-title");
+	if (!current) return;
+	const targetTag = isHomePathname(window.location.pathname) ? "h1" : "div";
+	if (current.tagName.toLowerCase() === targetTag) return;
+	const replacement = document.createElement(targetTag);
+	for (const { name, value } of Array.from(current.attributes)) {
+		replacement.setAttribute(name, value);
+	}
+	replacement.append(...Array.from(current.childNodes));
+	current.replaceWith(replacement);
+}
+
+document.addEventListener("astro:after-swap", syncNavbarSiteTitleTag);
+
 let swupHooksRegistered = false;
 
 function setupSwup() {

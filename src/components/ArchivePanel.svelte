@@ -103,9 +103,9 @@ onMount(() => {
     {#each groups as group}
         <div>
             <div class="flex flex-row w-full items-center h-[3.75rem]">
-                <div class="w-[15%] md:w-[10%] transition text-2xl font-bold text-right text-75">
+                <h2 class="w-[15%] md:w-[10%] transition text-2xl font-bold text-right text-75">
                     {group.year}
-                </div>
+                </h2>
                 <div class="w-[15%] md:w-[10%]">
                     <div
                             class="h-3 w-3 bg-none rounded-full outline outline-[var(--primary)] mx-auto
