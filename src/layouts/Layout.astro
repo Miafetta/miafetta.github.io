@@ -26,7 +26,7 @@ import {
 import { defaultFavicons } from "../constants/icon";
 import type { Favicon } from "../types/config";
 import { getImageUrl } from "../utils/image-utils";
-import { url } from "../utils/url-utils";
+import { buildCanonicalUrl, url } from "../utils/url-utils";
 import "katex/dist/katex.css";
 
 interface Props {
@@ -36,9 +36,11 @@ interface Props {
 	lang?: string;
 	setOGTypeArticle?: boolean;
 	image?: string;
+	canonical?: string | URL;
 }
 
-let { title, banner, description, lang, setOGTypeArticle, image } = Astro.props;
+let { title, banner, description, lang, setOGTypeArticle, image, canonical } =
+	Astro.props;
 const imageUrl =
 	image ||
 	(!setOGTypeArticle && siteConfig.banner.enable
@@ -64,6 +66,12 @@ if (title) {
 	pageTitle = `${siteConfig.title} - ${siteConfig.subtitle}`;
 }
 
+const pageDescription = description?.trim() || pageTitle;
+const canonicalUrl = buildCanonicalUrl(
+	canonical ?? Astro.url.pathname,
+	Astro.site ?? Astro.url,
+);
+
 const favicons: Favicon[] =
 	siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFavicons;
 
@@ -83,14 +91,15 @@ const siteLang = lang.replace("_", "-");
 		<title>{pageTitle}</title>
 
 		<meta charset="UTF-8" />
-		<meta name="description" content={description || pageTitle}>
+		<link rel="canonical" href={canonicalUrl} />
+		<meta name="description" content={pageDescription}>
 		<meta name="author" content={profileConfig.name}>
 		<meta name="robots" content="max-image-preview:large">
 
 		<meta property="og:site_name" content={siteConfig.title}>
-		<meta property="og:url" content={Astro.url}>
+		<meta property="og:url" content={canonicalUrl}>
 		<meta property="og:title" content={pageTitle}>
-		<meta property="og:description" content={description || pageTitle}>
+		<meta property="og:description" content={pageDescription}>
 		{imageUrl && <meta property="og:image" content={imageUrl}>}
 		{setOGTypeArticle ? (
         <meta property="og:type" content="article" />
@@ -98,10 +107,10 @@ const siteLang = lang.replace("_", "-");
         <meta property="og:type" content="website" />
         )}
 
-		<meta name="twitter:card" content="summary_large_image">
-		<meta property="twitter:url" content={Astro.url}>
+		<meta name="twitter:card" content={imageUrl ? "summary_large_image" : "summary"}>
+		<meta name="twitter:url" content={canonicalUrl}>
 		<meta name="twitter:title" content={pageTitle}>
-		<meta name="twitter:description" content={description || pageTitle}>
+		<meta name="twitter:description" content={pageDescription}>
 		{imageUrl && <meta name="twitter:image" content={imageUrl}>}
 
 		<meta name="viewport" content="width=device-width" />

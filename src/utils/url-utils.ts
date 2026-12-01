@@ -62,3 +62,17 @@ export function getPostContentBasePath(entry: {
 export function url(path: string) {
 	return joinUrl("", import.meta.env.BASE_URL, path);
 }
+
+export function buildCanonicalUrl(
+	pathnameOrUrl: string | URL,
+	site: URL,
+): string {
+	const resolved = new URL(pathnameOrUrl, site);
+	let pathname = resolved.pathname
+		.replace(/\/index\.html$/i, "/")
+		.replace(/\/{2,}/g, "/");
+	if (!pathname.endsWith("/")) {
+		pathname = `${pathname}/`;
+	}
+	return new URL(pathname, site).href;
+}

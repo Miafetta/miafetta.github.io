@@ -23,6 +23,7 @@ interface Props {
 	lang?: string;
 	setOGTypeArticle?: boolean;
 	image?: string;
+	canonical?: string | URL;
 	headings?: MarkdownHeading[];
 	numbering?: string;
 	showToc?: boolean;
@@ -37,6 +38,7 @@ const {
 	lang,
 	setOGTypeArticle,
 	image,
+	canonical,
 	headings = [],
 	numbering,
 	showToc = false,
@@ -58,7 +60,7 @@ const mainPanelTop = siteConfig.banner.enable
 	: "5.5rem";
 ---
 
-<Layout title={title} banner={banner} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} image={image}>
+<Layout title={title} banner={banner} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} image={image} canonical={canonical}>
 
 <!-- Navbar -->
 <slot slot="head" name="head"></slot>
