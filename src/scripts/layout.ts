@@ -1,3 +1,4 @@
+import { setupGithubCards } from "./github-cards";
 import { setupPhotoSwipe } from "./lightbox";
 import { setupMarkdownImageLayout } from "./markdown-images";
 import "overlayscrollbars/overlayscrollbars.css";
@@ -137,6 +138,7 @@ function init() {
 	loadHue();
 	initCustomScrollbar();
 	showBanner();
+	setupGithubCards();
 }
 
 /* Load settings when entering the site */

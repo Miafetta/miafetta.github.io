@@ -38,19 +38,22 @@ const className = Astro.props.class;
 
 <script>
     class WidgetLayout extends HTMLElement {
-        constructor() {
-            super();
+        private initialized = false;
 
-            if (this.dataset.isCollapsed !== "true")
+        connectedCallback() {
+            if (this.initialized || this.dataset.isCollapsed !== "true")
                 return;
 
             const id = this.dataset.id;
             const btn = this.querySelector('.expand-btn');
-            const wrapper = this.querySelector(`#${id}`)
-            btn!.addEventListener('click', () => {
-                wrapper!.classList.remove('collapsed');
-                btn!.classList.add('hidden');
-            })
+            const wrapper = id ? this.querySelector(`#${CSS.escape(id)}`) : null;
+            if (!btn || !wrapper) return;
+
+            this.initialized = true;
+            btn.addEventListener('click', () => {
+                wrapper.classList.remove('collapsed');
+                btn.classList.add('hidden');
+            });
         }
     }
 

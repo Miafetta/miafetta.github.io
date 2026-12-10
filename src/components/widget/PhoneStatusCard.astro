@@ -230,7 +230,11 @@ const phoneStatusLocale = siteConfig.lang.replace("_", "-");
 			return;
 		}
 
-		const batteryLevel = Number(data.battery_level);
+		const rawBattery = data.battery_level;
+		const batteryLevel =
+			rawBattery === null || rawBattery === undefined || rawBattery === ""
+				? Number.NaN
+				: Number(rawBattery);
 		const normalizedBattery = Number.isFinite(batteryLevel)
 			? Math.min(100, Math.max(0, batteryLevel))
 			: null;
@@ -289,33 +293,68 @@ const phoneStatusLocale = siteConfig.lang.replace("_", "-");
 		);
 	};
 
+	const inFlightCards = new WeakSet<Element>();
+	const lastFetchAt = new WeakMap<Element, number>();
+
 	const loadPhoneStatus = async (root: Element) => {
 		const apiUrl = root.getAttribute("data-api-url");
-		if (!apiUrl) return;
+		if (!apiUrl || inFlightCards.has(root)) return;
 
+		inFlightCards.add(root);
+		lastFetchAt.set(root, Date.now());
 		try {
 			const response = await fetch(apiUrl, {
 				headers: {
 					accept: "application/json",
 				},
 				cache: "no-store",
+				signal: AbortSignal.timeout(10_000),
 			});
 
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
-			renderStatus(root, await response.json());
+			if (root.isConnected) {
+				renderStatus(root, await response.json());
+			}
 		} catch {
-			setText(root, "[data-phone-status-title]", getFallbackTitle(root));
-			setText(root, "[data-phone-status-online]", getLabel(root, "offline"));
-			setText(root, "[data-phone-status-updated]", getLabel(root, "retry-later"));
-			clearStatusDetails(root);
+			if (root.isConnected) {
+				setText(root, "[data-phone-status-title]", getFallbackTitle(root));
+				setText(root, "[data-phone-status-online]", getLabel(root, "offline"));
+				setText(root, "[data-phone-status-updated]", getLabel(root, "retry-later"));
+				clearStatusDetails(root);
+			}
+		} finally {
+			inFlightCards.delete(root);
 		}
 	};
 
 	const setupPhoneStatusCards = () => {
 		document.querySelectorAll("[data-phone-status-card]").forEach((root) => {
+			if (root.getAttribute("data-phone-status-initialized") === "true") return;
+			root.setAttribute("data-phone-status-initialized", "true");
+
 			const interval = Number(root.getAttribute("data-refresh-interval")) || 60000;
 			loadPhoneStatus(root);
-			window.setInterval(() => loadPhoneStatus(root), interval);
+
+			const timerId = window.setInterval(() => {
+				if (!root.isConnected) {
+					window.clearInterval(timerId);
+					return;
+				}
+				if (document.hidden) return;
+				loadPhoneStatus(root);
+			}, interval);
+
+			const handleVisibilityChange = () => {
+				if (!root.isConnected) {
+					document.removeEventListener("visibilitychange", handleVisibilityChange);
+					window.clearInterval(timerId);
+					return;
+				}
+				if (!document.hidden && Date.now() - (lastFetchAt.get(root) ?? 0) >= interval) {
+					loadPhoneStatus(root);
+				}
+			};
+			document.addEventListener("visibilitychange", handleVisibilityChange);
 		});
 	};
 
