@@ -15,23 +15,34 @@ let { initialHue, labels }: Props = $props();
 let defaultHue = $state(250);
 let hue = $state(250);
 let mounted = $state(false);
+let hueFrame = 0;
 
 onMount(() => {
 	defaultHue = getDefaultHue();
 	hue = getHue();
 	mounted = true;
+	return () => {
+		cancelAnimationFrame(hueFrame);
+	};
 });
 
-function resetHue() {
-	hue = defaultHue;
-	setHue(hue);
+function scheduleHuePreview(nextHue: number) {
+	hue = nextHue;
+	cancelAnimationFrame(hueFrame);
+	hueFrame = requestAnimationFrame(() => {
+		setHue(hue, false);
+	});
 }
 
-$effect(() => {
-	if (mounted && (hue || hue === 0)) {
-		setHue(hue);
-	}
-});
+function commitHue(nextHue: number) {
+	hue = nextHue;
+	cancelAnimationFrame(hueFrame);
+	setHue(hue, true);
+}
+
+function resetHue() {
+	commitHue(defaultHue);
+}
 
 const displayHue = $derived(mounted ? hue : initialHue);
 const isDefaultHue = $derived(mounted ? hue === defaultHue : true);
@@ -59,7 +70,9 @@ const isDefaultHue = $derived(mounted ? hue === defaultHue : true);
         </div>
     </div>
     <div class="w-full h-6 px-1 bg-[oklch(0.80_0.10_0)] dark:bg-[oklch(0.70_0.10_0)] rounded select-none">
-        <input aria-label={labels.themeColor} type="range" min="0" max="360" bind:value={hue}
+        <input aria-label={labels.themeColor} type="range" min="0" max="360" value={displayHue}
+               oninput={(event) => scheduleHuePreview(Number(event.currentTarget.value))}
+               onchange={(event) => commitHue(Number(event.currentTarget.value))}
                class="slider" id="colorSlider" step="5" style="width: 100%">
     </div>
 </div>

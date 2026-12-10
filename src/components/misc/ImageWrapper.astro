@@ -44,7 +44,7 @@ const responsiveImageProps = {
 };
 ---
 <div id={id} class:list={[className, 'overflow-hidden relative']}>
-    <div class="transition-opacity absolute inset-0 bg-black opacity-0 dark:opacity-10 pointer-events-none"></div>
     {typeof img !== "string" && <Image src={img} {...responsiveImageProps}/>}
     {typeof img === "string" && <img src={img} alt={alt || ""} class={imageClass} style={imageStyle} loading={loading} fetchpriority={fetchpriority}/>}
+    <div class="image-dark-overlay transition-opacity absolute inset-0 z-10 bg-black opacity-0 dark:opacity-10 pointer-events-none"></div>
 </div>

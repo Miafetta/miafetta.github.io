@@ -58,7 +58,7 @@ export default defineConfig({
 		}),
 		expressiveCode({
 			emitExternalStylesheet: true,
-			themes: [expressiveCodeConfig.theme, expressiveCodeConfig.theme],
+			themes: [expressiveCodeConfig.theme],
 			plugins: [
 				pluginCollapsibleSections(),
 				pluginLineNumbers(),

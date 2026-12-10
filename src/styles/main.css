@@ -19,9 +19,9 @@
 }
 
 html.theme-switching #post-container,
-html.theme-switching #post-container *,
-html.theme-switching #post-container *::before,
-html.theme-switching #post-container *::after {
+html.theme-switching #post-container a,
+html.theme-switching #post-container .meta-icon,
+html.theme-switching #post-container .license-container {
     transition: none !important;
 }
 
@@ -161,7 +161,16 @@ html.theme-switching #post-container *::after {
 
 @layer components {
     h1, h2, h3, h4, h5, h6, p, a, span, li, ul, ol, blockquote, code, pre, table, th, td, strong {
-        @apply transition;
+        @apply transition-colors;
+    }
+
+    .cv-defer {
+        content-visibility: hidden !important;
+        contain-intrinsic-block-size: var(--cv-defer-height);
+    }
+
+    .custom-md :where(h1, h2, h3, h4, h5, h6, p, span, li, ul, ol, blockquote, code, pre, table, th, td, strong) {
+        transition: none;
     }
 
     #toc-inner-wrapper {
@@ -173,9 +182,24 @@ html.theme-switching #post-container *::after {
     @apply cursor-zoom-in
 }
 
-#post-cover {
+#post-cover,
+#banner {
     contain: paint;
     isolation: isolate;
+    transform: translateZ(0);
+}
+
+#post-cover img,
+#banner img {
+    transform: translateZ(0);
+    will-change: transform;
+    backface-visibility: hidden;
+}
+
+#post-cover > .image-dark-overlay,
+#banner > .image-dark-overlay {
+    transform: translateZ(0);
+    will-change: opacity;
 }
 
 .custom-md img {

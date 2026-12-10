@@ -1,4 +1,11 @@
 .expressive-code {
+    pre,
+    code,
+    .ec-line,
+    .ec-line span {
+        transition: none;
+    }
+
     .frame.frame {
         @apply !shadow-none;
         overflow: hidden;
