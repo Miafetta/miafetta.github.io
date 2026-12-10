@@ -30,7 +30,6 @@ import { buildCanonicalUrl, url } from "../utils/url-utils";
 
 interface Props {
 	title?: string;
-	banner?: string;
 	description?: string;
 	lang?: string;
 	setOGTypeArticle?: boolean;
@@ -45,7 +44,6 @@ interface Props {
 
 let {
 	title,
-	banner,
 	description,
 	lang,
 	setOGTypeArticle,
@@ -63,16 +61,7 @@ const imageUrl =
 		? await getImageUrl(siteConfig.banner.src, Astro.site ?? Astro.url)
 		: undefined);
 
-// defines global css variables
-// why doing this in Layout instead of GlobalStyles: https://github.com/withastro/astro/issues/6728#issuecomment-1502203757
 const configHue = siteConfig.themeColor.hue;
-if (!banner || typeof banner !== "string" || banner.trim() === "") {
-	banner = siteConfig.banner.src;
-}
-
-// TODO don't use post cover as banner for now
-banner = siteConfig.banner.src;
-
 const enableBanner = siteConfig.banner.enable;
 
 let pageTitle: string;

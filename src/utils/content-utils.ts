@@ -3,49 +3,60 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { getCategoryUrl } from "@utils/url-utils.ts";
 
-// // Retrieve posts and sort them by publication date
+// Retrieve posts and sort them by publication date (with deterministic tie-breaking)
 async function getRawSortedPosts() {
 	const allBlogPosts = await getCollection("posts", ({ data }) => {
 		return import.meta.env.PROD ? data.draft !== true : true;
 	});
 
-	const sorted = allBlogPosts.sort((a, b) => {
-		const dateA = new Date(a.data.published);
-		const dateB = new Date(b.data.published);
-		return dateA > dateB ? -1 : 1;
+	return [...allBlogPosts].sort((a, b) => {
+		const diff =
+			new Date(b.data.published).getTime() -
+			new Date(a.data.published).getTime();
+		if (diff !== 0) return diff;
+		return a.id.localeCompare(b.id);
 	});
-	return sorted;
 }
 
-export async function getSortedPosts() {
+export async function getSortedPosts(): Promise<CollectionEntry<"posts">[]> {
 	const sorted = await getRawSortedPosts();
 
-	for (let i = 1; i < sorted.length; i++) {
-		sorted[i].data.nextSlug = sorted[i - 1].id;
-		sorted[i].data.nextTitle = sorted[i - 1].data.title;
-	}
-	for (let i = 0; i < sorted.length - 1; i++) {
-		sorted[i].data.prevSlug = sorted[i + 1].id;
-		sorted[i].data.prevTitle = sorted[i + 1].data.title;
-	}
-
-	return sorted;
+	return sorted.map((entry, index) => ({
+		...entry,
+		data: {
+			...entry.data,
+			nextSlug: index > 0 ? sorted[index - 1].id : "",
+			nextTitle: index > 0 ? sorted[index - 1].data.title : "",
+			prevSlug: index < sorted.length - 1 ? sorted[index + 1].id : "",
+			prevTitle: index < sorted.length - 1 ? sorted[index + 1].data.title : "",
+		},
+	}));
 }
+
 export type PostForList = {
 	slug: string;
-	data: CollectionEntry<"posts">["data"];
+	data: {
+		title: string;
+		tags: string[];
+		category: string | null;
+		published: Date;
+	};
 };
+
 export async function getSortedPostsList(): Promise<PostForList[]> {
 	const sortedFullPosts = await getRawSortedPosts();
 
-	// delete post.body
-	const sortedPostsList = sortedFullPosts.map((post) => ({
+	return sortedFullPosts.map((post) => ({
 		slug: post.id,
-		data: post.data,
+		data: {
+			title: post.data.title,
+			tags: post.data.tags,
+			category: post.data.category,
+			published: post.data.published,
+		},
 	}));
-
-	return sortedPostsList;
 }
+
 export type Tag = {
 	name: string;
 	count: number;
