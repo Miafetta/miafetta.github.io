@@ -42,7 +42,10 @@ export default defineConfig({
 			cache: true,
 			preload: true,
 			accessibility: true,
-			updateHead: true,
+			updateHead: {
+				awaitAssets: true,
+				persistAssets: true,
+			},
 			updateBodyClass: false,
 			globalInstance: true,
 		}),
@@ -54,7 +57,7 @@ export default defineConfig({
 			},
 		}),
 		expressiveCode({
-			emitExternalStylesheet: false,
+			emitExternalStylesheet: true,
 			themes: [expressiveCodeConfig.theme, expressiveCodeConfig.theme],
 			plugins: [
 				pluginCollapsibleSections(),

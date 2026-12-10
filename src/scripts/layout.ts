@@ -1,9 +1,9 @@
+import fallbackFontsCssUrl from "../styles/fonts-fallback.css?url";
 import { setupGithubCards } from "./github-cards";
 import { setupPhotoSwipe } from "./lightbox";
 import { setupMarkdownImageLayout } from "./markdown-images";
 import "overlayscrollbars/overlayscrollbars.css";
 import { OverlayScrollbars } from "overlayscrollbars";
-import { siteConfig } from "../config";
 import {
 	BANNER_HEIGHT_EXTEND,
 	BANNER_HEIGHT_HOME,
@@ -52,9 +52,14 @@ function loadHue() {
 	setHue(getHue());
 }
 
-function initCustomScrollbar() {
+let bodyScrollbarInitialized = false;
+let katexObserver: IntersectionObserver | null = null;
+
+function initBodyScrollbar() {
+	if (bodyScrollbarInitialized) return;
 	const bodyElement = document.querySelector("body");
 	if (!bodyElement) return;
+	bodyScrollbarInitialized = true;
 	OverlayScrollbars(
 		// docs say that a initialization to the body element would affect native functionality like window.scrollTo
 		// but just leave it here for now
@@ -73,16 +78,15 @@ function initCustomScrollbar() {
 			},
 		},
 	);
+}
 
-	const katexElements = document.querySelectorAll(
-		".katex-display",
-	) as NodeListOf<HTMLElement>;
+function initKatexScrollbars() {
+	katexObserver?.disconnect();
+	katexObserver = null;
 
-	const katexObserverOptions = {
-		root: null,
-		rootMargin: "100px",
-		threshold: 0.1,
-	};
+	const katexElements =
+		document.querySelectorAll<HTMLElement>(".katex-display");
+	if (katexElements.length === 0) return;
 
 	const processKatexElement = (element: HTMLElement) => {
 		if (!element.parentNode) return;
@@ -107,38 +111,50 @@ function initCustomScrollbar() {
 		element.setAttribute("data-scrollbar-initialized", "true");
 	};
 
-	const katexObserver = new IntersectionObserver((entries, observer) => {
-		entries.forEach((entry) => {
-			if (entry.isIntersecting) {
-				processKatexElement(entry.target as HTMLElement);
-				observer.unobserve(entry.target);
-			}
-		});
-	}, katexObserverOptions);
+	katexObserver = new IntersectionObserver(
+		(entries, observer) => {
+			entries.forEach((entry) => {
+				if (entry.isIntersecting) {
+					processKatexElement(entry.target as HTMLElement);
+					observer.unobserve(entry.target);
+				}
+			});
+		},
+		{
+			root: null,
+			rootMargin: "100px",
+			threshold: 0.1,
+		},
+	);
 
 	katexElements.forEach((element) => {
-		katexObserver.observe(element);
+		katexObserver?.observe(element);
 	});
 }
 
-function showBanner() {
-	if (!siteConfig.banner.enable) return;
-
-	const banner = document.getElementById("banner");
-	if (!banner) {
-		console.error("Banner element not found");
-		return;
+function scheduleFallbackFontsLoad() {
+	const inject = () => {
+		if (document.querySelector(`link[data-fallback-fonts="true"]`)) return;
+		const link = document.createElement("link");
+		link.rel = "stylesheet";
+		link.href = fallbackFontsCssUrl;
+		link.dataset.fallbackFonts = "true";
+		document.head.appendChild(link);
+	};
+	if (typeof window.requestIdleCallback === "function") {
+		window.requestIdleCallback(inject, { timeout: 2000 });
+	} else {
+		window.setTimeout(inject, 200);
 	}
-
-	banner.classList.remove("opacity-0", "scale-105");
 }
 
 function init() {
 	loadTheme();
 	loadHue();
-	initCustomScrollbar();
-	showBanner();
+	initBodyScrollbar();
+	initKatexScrollbars();
 	setupGithubCards();
+	scheduleFallbackFontsLoad();
 }
 
 /* Load settings when entering the site */
@@ -179,7 +195,7 @@ function setupSwup() {
 		scrollFunction();
 	});
 
-	window.swup.hooks.on("content:replace", initCustomScrollbar);
+	window.swup.hooks.on("content:replace", initKatexScrollbars);
 	window.swup.hooks.on("visit:start", () => {
 		// Keep enough document height for Swup's scroll restoration.
 		document.getElementById("page-height-extend")?.classList.remove("hidden");
@@ -196,17 +212,23 @@ function setupSwup() {
 if (window.swup?.hooks) {
 	setupSwup();
 } else {
+	let swupWaitAttempts = 0;
 	const swupWait = window.setInterval(() => {
 		if (window.swup?.hooks) {
 			window.clearInterval(swupWait);
 			setupSwup();
+		} else if (++swupWaitAttempts >= 200) {
+			window.clearInterval(swupWait);
 		}
 	}, 50);
 }
 
 const backToTopBtn = document.getElementById("back-to-top-btn");
 const navbar = document.getElementById("navbar-wrapper");
+let scrollFrame = 0;
+
 function scrollFunction() {
+	scrollFrame = 0;
 	const scrollTop = Math.max(
 		window.scrollY,
 		document.body.scrollTop,
@@ -244,9 +266,13 @@ function scrollFunction() {
 		}
 	}
 }
-window.onscroll = scrollFunction;
 
-window.onresize = () => {
+function scheduleScroll() {
+	if (scrollFrame) return;
+	scrollFrame = requestAnimationFrame(scrollFunction);
+}
+
+function updateBannerHeightExtend() {
 	// calculate the --banner-height-extend, which needs to be a multiple of 4 to avoid blurry text
 	let offset = Math.floor(window.innerHeight * (BANNER_HEIGHT_EXTEND / 100));
 	offset = offset - (offset % 4);
@@ -254,4 +280,7 @@ window.onresize = () => {
 		"--banner-height-extend",
 		`${offset}px`,
 	);
-};
+}
+
+window.addEventListener("scroll", scheduleScroll, { passive: true });
+window.addEventListener("resize", updateBannerHeightExtend, { passive: true });

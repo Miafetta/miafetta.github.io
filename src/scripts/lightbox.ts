@@ -1,14 +1,30 @@
 import PhotoSwipeLightbox from "photoswipe/lightbox";
+import photoswipeCssUrl from "photoswipe/style.css?url";
 
 const GALLERY_SELECTOR = ".custom-md img, #post-cover img";
 
 let lightbox: PhotoSwipeLightbox | null = null;
 let pswpPromise: Promise<typeof import("photoswipe")> | null = null;
 
+function ensurePhotoSwipeStyles(): Promise<void> {
+	if (document.querySelector(`link[data-pswp-styles="true"]`)) {
+		return Promise.resolve();
+	}
+	return new Promise((resolve) => {
+		const link = document.createElement("link");
+		link.rel = "stylesheet";
+		link.href = photoswipeCssUrl;
+		link.dataset.pswpStyles = "true";
+		link.onload = () => resolve();
+		link.onerror = () => resolve();
+		document.head.appendChild(link);
+	});
+}
+
 function loadPhotoSwipeModule() {
 	if (!pswpPromise) {
 		pswpPromise = Promise.all([
-			import("photoswipe/style.css"),
+			ensurePhotoSwipeStyles(),
 			import("photoswipe"),
 		]).then(([, module]) => module);
 	}

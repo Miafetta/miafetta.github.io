@@ -1,6 +1,10 @@
 ---
 import ConfigCarrier from "@components/ConfigCarrier.astro";
+import katexCssUrl from "katex/dist/katex.css?url";
 import { profileConfig, siteConfig } from "@/config";
+import interLatinWoff2 from "../assets/fonts/inter-100-900-normal-latin.woff2?url";
+import sansUiWoff2 from "../assets/fonts/miafetta-sans-sc-250-900-normal-ui.woff2?url";
+import fallbackFontsCssUrl from "../styles/fonts-fallback.css?url";
 import "../styles/photoswipe.css";
 import "../styles/fonts.css";
 import "../styles/main.css";
@@ -23,7 +27,6 @@ import { defaultFavicons } from "../constants/icon";
 import type { Favicon } from "../types/config";
 import { getImageUrl } from "../utils/image-utils";
 import { buildCanonicalUrl, url } from "../utils/url-utils";
-import "katex/dist/katex.css";
 
 interface Props {
 	title?: string;
@@ -33,10 +36,19 @@ interface Props {
 	setOGTypeArticle?: boolean;
 	image?: string;
 	canonical?: string | URL;
+	hasMath?: boolean;
 }
 
-let { title, banner, description, lang, setOGTypeArticle, image, canonical } =
-	Astro.props;
+let {
+	title,
+	banner,
+	description,
+	lang,
+	setOGTypeArticle,
+	image,
+	canonical,
+	hasMath = false,
+} = Astro.props;
 const imageUrl =
 	image ||
 	(!setOGTypeArticle && siteConfig.banner.enable
@@ -111,6 +123,10 @@ const siteLang = lang.replace("_", "-");
 
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
+		<link rel="preload" href={interLatinWoff2} as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href={sansUiWoff2} as="font" type="font/woff2" crossorigin />
+		<noscript><link rel="stylesheet" href={fallbackFontsCssUrl} /></noscript>
+		{hasMath && <link rel="stylesheet" href={katexCssUrl} />}
 		{favicons.map(favicon => (
 			<link rel="icon"
 				  href={favicon.src.startsWith('/') ? url(favicon.src) : favicon.src}

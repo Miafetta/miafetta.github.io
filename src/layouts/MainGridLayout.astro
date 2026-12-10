@@ -29,6 +29,7 @@ interface Props {
 	showToc?: boolean;
 	currentCategory?: string | null;
 	currentTags?: string[];
+	hasMath?: boolean;
 }
 
 const {
@@ -44,6 +45,7 @@ const {
 	showToc = false,
 	currentCategory,
 	currentTags,
+	hasMath = false,
 } = Astro.props;
 const hasArticleSidebar =
 	currentCategory !== undefined || currentTags !== undefined;
@@ -60,7 +62,7 @@ const mainPanelTop = siteConfig.banner.enable
 	: "5.5rem";
 ---
 
-<Layout title={title} banner={banner} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} image={image} canonical={canonical}>
+<Layout title={title} banner={banner} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} image={image} canonical={canonical} hasMath={hasMath}>
 
 <!-- Navbar -->
 <slot slot="head" name="head"></slot>
@@ -72,8 +74,8 @@ const mainPanelTop = siteConfig.banner.enable
 
 <!-- Banner -->
 {siteConfig.banner.enable && <div id="banner-wrapper" class="absolute z-10 w-full overflow-hidden" style={`top: -${BANNER_HEIGHT_EXTEND}vh`}>
-    <ImageWrapper id="banner" alt={formatI18n(I18nKey.bannerImageAlt, {credit: siteConfig.banner.credit.text})} class:list={["object-cover h-full transition duration-700 opacity-0 scale-105"]}
-                  src={siteConfig.banner.src} position={siteConfig.banner.position}
+    <ImageWrapper id="banner" alt={formatI18n(I18nKey.bannerImageAlt, {credit: siteConfig.banner.credit.text})} class:list={["object-cover h-full transition duration-700"]}
+                  src={siteConfig.banner.src} position={siteConfig.banner.position} loading="eager" fetchpriority="high"
     >
     </ImageWrapper>
 </div>}

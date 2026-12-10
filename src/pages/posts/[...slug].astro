@@ -90,6 +90,7 @@ const jsonLd = {
     numbering={entry.data.numbering}
     currentCategory={entry.data.category}
     currentTags={entry.data.tags}
+    hasMath={Boolean(remarkPluginFrontmatter.hasMath)}
 >
     <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
     <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative mb-4">
@@ -149,6 +150,7 @@ const jsonLd = {
                         src={entry.data.image}
                         basePath={getPostContentBasePath(entry)}
                         loading="eager"
+                        fetchpriority="high"
                         alt={formatI18n(I18nKey.postCoverImageAlt, {title: entry.data.title})}
                         class="rounded-xl"
                     />

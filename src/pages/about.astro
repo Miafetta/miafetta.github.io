@@ -12,11 +12,11 @@ if (!aboutPost) {
 	throw new Error("About page content not found");
 }
 
-const { Content } = await render(aboutPost);
+const { Content, remarkPluginFrontmatter } = await render(aboutPost);
 const aboutDescription =
 	"关于 Miafetta's Café 的建站说明：基于 Astro 与 Fuwari 主题构建，介绍侧边栏 Hikari 状态模块、友情链接以及站点背景与头像图片来源。";
 ---
-<MainGridLayout title={i18n(I18nKey.about)} description={aboutDescription}>
+<MainGridLayout title={i18n(I18nKey.about)} description={aboutDescription} hasMath={Boolean(remarkPluginFrontmatter.hasMath)}>
     <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32">
         <div class="card-base z-10 px-9 py-6 relative w-full ">
             <Markdown class="mt-2">
