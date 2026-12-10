@@ -21,16 +21,31 @@ jobs:
       indexnow-payload: ${{ steps.indexnow.outputs.payload }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
-      - name: Build and upload
-        uses: withastro/action@v6
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
         with:
-          node-version: '24.22.1'
-          build-cmd: pnpm run build
-          cache: false
+          node-version-file: .node-version
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build site and search index
+        run: pnpm build
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v6.0.0
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: dist
 
       - name: Prepare IndexNow URLs
         id: indexnow
@@ -47,7 +62,7 @@ jobs:
     steps:
       - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@v5.0.1
 
       - name: Purge Cloudflare Cache
         run: |
@@ -61,12 +76,12 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
       - name: Checkout IndexNow script
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7.2.0
         with:
-          node-version: '24.22.1'
+          node-version-file: .node-version
 
       - name: Submit changed URLs to IndexNow
         continue-on-error: true

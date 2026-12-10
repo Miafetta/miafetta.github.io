@@ -1,7 +1,7 @@
 # 🍥 Miafetta's Cafe
 
-![Node.js >= 22.23.4](https://img.shields.io/badge/node.js-%3E%3D22.23.4-brightgreen)
-![pnpm 12.18.0](https://img.shields.io/badge/pnpm-12.18.0-blue)
+![Node.js 26.15.0 LTS](https://img.shields.io/badge/node.js-26.15.0%20LTS-brightgreen)
+![pnpm 12.28.0](https://img.shields.io/badge/pnpm-12.28.0-blue)
 ![Astro](https://img.shields.io/badge/Astro-7.x-orange)
 
 基于 [Astro](https://astro.build) 和 [Fuwari](https://github.com/saicaca/fuwari) 修改的个人静态博客。
@@ -28,7 +28,7 @@
 
 ## 🚀 使用方法
 
-使用 Node.js 22.23.4 或 24.22.1（与 CI 一致），以及 `packageManager` 指定的 pnpm 12.18.0。
+使用 `.node-version` 指定的 Node.js 26.15.0 LTS，以及 `packageManager` 指定的 pnpm 12.28.0。本地、CI 和 GitHub Pages 构建共用这两个版本。
 
 1. 安装依赖：
    ```sh
@@ -72,6 +72,8 @@ Front Matter 编辑器使用 `lang` 字段；预览通过 `scripts/frontmatter-p
 | `patches/` | pnpm 应用的依赖补丁 |
 
 `GlobalStyles.astro` 和旧 `BlogPostData` 类型暂作预留；当前全局样式由布局显式引入，文章类型以 `astro:content` 的 `CollectionEntry<"posts">` 为准。`.astro/`、`dist/`、`node_modules/` 是已忽略的本地生成目录。
+
+页面字体使用自托管的 Inter 和思源黑体 SC，代码使用 JetBrains Mono 和 Maple Mono NF CN。字体来源、许可及 WOFF2 重新生成方式见 [字体说明](src/assets/fonts/README.md)。
 
 ### 手机状态卡片
 

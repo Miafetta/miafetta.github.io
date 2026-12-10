@@ -1,7 +1,7 @@
 # 🍥 Miafetta's Cafe
 
-![Node.js >= 22.23.4](https://img.shields.io/badge/node.js-%3E%3D22.23.4-brightgreen)
-![pnpm 12.18.0](https://img.shields.io/badge/pnpm-12.18.0-blue)
+![Node.js 26.15.0 LTS](https://img.shields.io/badge/node.js-26.15.0%20LTS-brightgreen)
+![pnpm 12.28.0](https://img.shields.io/badge/pnpm-12.28.0-blue)
 ![Astro](https://img.shields.io/badge/Astro-7.x-orange)
 
 A personal static blog built with [Astro](https://astro.build), based on [Fuwari](https://github.com/saicaca/fuwari).
@@ -28,7 +28,7 @@ A personal static blog built with [Astro](https://astro.build), based on [Fuwari
 
 ## 🚀 Getting Started
 
-Use Node.js 22.23.4 or 24.22.1 (matching CI) and pnpm 12.18.0 as specified by `packageManager`.
+Use Node.js 26.15.0 LTS from `.node-version` and pnpm 12.28.0 from `packageManager`. CI and GitHub Pages builds use the same versions.
 
 1. Install dependencies:
    ```sh
@@ -72,6 +72,8 @@ The Front Matter editor uses the `lang` field. Its preview uses `scripts/frontma
 | `patches/` | Dependency patches applied by pnpm |
 
 `GlobalStyles.astro` and the legacy `BlogPostData` type remain reserved. Layouts explicitly import global styles; active posts use `CollectionEntry<"posts">` from `astro:content`. `.astro/`, `dist/` and `node_modules/` are ignored local output directories.
+
+The site self-hosts Inter and Source Han Sans SC for text, and JetBrains Mono and Maple Mono NF CN for code. See the [font notes](src/assets/fonts/README.md) for sources, licenses and WOFF2 regeneration.
 
 ### Phone Status Card
 

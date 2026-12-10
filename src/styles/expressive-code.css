@@ -36,8 +36,8 @@
         background-color: var(--ec-codeBg);
     }
 
-    .title {
-        font-family: "JetBrains Mono Variable", "Maple Mono CN", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    .frame .title {
+        font-family: var(--font-mono);
     }
 }
 @reference "./tailwind.css";
