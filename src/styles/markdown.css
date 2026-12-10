@@ -76,10 +76,15 @@
         touch-action: manipulation;
     }
     .copy-btn:focus-visible {
-        @apply outline outline-2 outline-offset-2 outline-[var(--primary)];
+        @apply opacity-100 outline outline-2 outline-offset-2 outline-[var(--primary)];
     }
     .frame:hover .copy-btn {
         opacity: 1;
+    }
+    @media (hover: none) {
+        .copy-btn {
+            opacity: 1;
+        }
     }
 
     .copy-btn-icon {
@@ -109,6 +114,19 @@
     ul, ol {
         li::marker {
             @apply text-[var(--primary)];
+        }
+    }
+
+    .table-wrapper {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        margin-top: 1.5em;
+        margin-bottom: 1.5em;
+
+        > table {
+            margin-top: 0;
+            margin-bottom: 0;
         }
     }
 

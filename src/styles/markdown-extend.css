@@ -154,6 +154,7 @@ a.card-github {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		gap: 0.75rem;
 		margin-bottom: 0.5rem;
 		color: var(--tw-prose-headings);
 		font-size: 1.25rem;
@@ -163,23 +164,29 @@ a.card-github {
 			display: flex;
 			flex-flow: row nowrap;
 			gap: 0.5rem;
+			min-width: 0;
+			flex: 1 1 auto;
+			overflow: hidden;
 		}
 
 		.gc-repo {
 			font-weight: bold;
+			overflow-wrap: anywhere;
 		}
 
 		.gc-owner {
 			font-weight: 300;
 			position: relative;
 			display: flex;
-			flex-flow: row nowrap;
+			flex-flow: row wrap;
 			gap: 0.5rem;
 			align-items: center;
+			min-width: 0;
 		}
 
 		.gc-avatar {
 			display: block;
+			flex-shrink: 0;
 			overflow: hidden;
 			width: 1.5rem;
 			height: 1.5rem;
@@ -200,10 +207,11 @@ a.card-github {
 
 	.gc-infobar {
 		display: flex;
-		flex-flow: row nowrap;
-		gap: 1.5rem;
+		flex-flow: row wrap;
+		gap: 0.5rem 1.5rem;
 		color: var(--tw-prose-body);
 		width: fit-content;
+		max-width: 100%;
 	}
 
 	.gc-language {
@@ -257,6 +265,7 @@ a.card-github {
 	}
 
 	.github-logo {
+		flex-shrink: 0;
 		font-size: 1.25rem;
 
 		&:before {
