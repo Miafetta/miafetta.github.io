@@ -5,9 +5,9 @@ import { i18n } from "../../i18n/translation";
 ---
 
 <!-- There can't be a filter on parent element, or it will break `fixed` -->
-<div class="back-to-top-wrapper hidden lg:block">
+<div class="back-to-top-wrapper">
     <div id="back-to-top-btn" class="back-to-top-btn hide flex items-center rounded-2xl overflow-hidden transition" onclick="backToTop()">
-        <button aria-label={i18n(I18nKey.backToTop)} class="btn-card h-[3.75rem] w-[3.75rem]">
+        <button aria-label={i18n(I18nKey.backToTop)} class="btn-card h-[3.15rem] w-[3.15rem] md:h-14 md:w-14 min-[1380px]:h-[3.75rem] min-[1380px]:w-[3.75rem]">
             <Icon name="material-symbols:keyboard-arrow-up-rounded" class="mx-auto"></Icon>
         </button>
     </div>
@@ -15,25 +15,30 @@ import { i18n } from "../../i18n/translation";
 
 <style>
 .back-to-top-wrapper {
-	width: 3.75rem;
-	height: 3.75rem;
 	position: absolute;
-	right: 0;
-	top: 0;
+	width: 0;
+	height: 0;
 	pointer-events: none;
 }
 
 .back-to-top-btn {
 	color: var(--primary);
-	font-size: 2.25rem;
+	font-size: 1.75rem;
 	font-weight: bold;
 	border: none;
 	position: fixed;
-	bottom: 10rem;
+	right: 1rem;
+	bottom: 1.5rem;
+	z-index: 40;
 	opacity: 1;
 	cursor: pointer;
-	transform: translateX(5rem);
+	transform: translateY(0);
 	pointer-events: auto;
+	box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.16), 0 4px 10px -6px rgb(0 0 0 / 0.12);
+}
+
+:global(.dark) .back-to-top-btn {
+	box-shadow: 0 10px 28px -5px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 
 .back-to-top-btn i {
@@ -41,13 +46,34 @@ import { i18n } from "../../i18n/translation";
 }
 
 .back-to-top-btn.hide {
-	transform: translateX(5rem) scale(0.9);
+	transform: translateY(0.5rem) scale(0.9);
 	opacity: 0;
 	pointer-events: none;
 }
 
 .back-to-top-btn:active {
-	transform: translateX(5rem) scale(0.9);
+	transform: scale(0.9);
+}
+
+@media (min-width: 768px) {
+	.back-to-top-btn {
+		right: 1.25rem;
+		bottom: 2rem;
+		font-size: 2rem;
+	}
+}
+
+@media (min-width: 1380px) {
+	.back-to-top-btn {
+		right: calc((100vw - var(--page-width)) / 2 - 4.75rem);
+		bottom: 10rem;
+		font-size: 2.25rem;
+		box-shadow: none;
+	}
+
+	:global(.dark) .back-to-top-btn {
+		box-shadow: none;
+	}
 }
 </style>
 

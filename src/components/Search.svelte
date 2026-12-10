@@ -172,8 +172,8 @@ onDestroy(() => {
     <input placeholder={searchLabel} bind:value={keywordDesktop}
            onfocus={() => { void ensurePagefind(); scheduleSearch(keywordDesktop, true, true); }}
            oninput={(event) => scheduleSearch(event.currentTarget.value, true)}
-           class="transition-all pl-10 text-sm bg-transparent outline-0
-         h-full w-40 active:w-60 focus:w-60 text-black/50 dark:text-white/50"
+           class="transition-all pl-10 pr-3 text-sm bg-transparent outline-0
+         h-full w-36 active:w-48 focus:w-48 xl:w-40 xl:active:w-60 xl:focus:w-60 text-black/50 dark:text-white/50"
     >
 </div>
 
@@ -196,8 +196,8 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
         <input placeholder={searchLabel} bind:value={keywordMobile}
                onfocus={() => { void ensurePagefind(); }}
                oninput={(event) => scheduleSearch(event.currentTarget.value, false)}
-               class="pl-10 absolute inset-0 text-sm bg-transparent outline-0
-               focus:w-60 text-black/50 dark:text-white/50"
+               class="pl-10 pr-3 absolute inset-0 w-full text-sm bg-transparent outline-0
+               text-black/50 dark:text-white/50"
         >
     </div>
 

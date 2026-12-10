@@ -235,10 +235,13 @@ function scrollFunction() {
 		document.documentElement.scrollTop,
 	);
 	const bannerHeight = window.innerHeight * (BANNER_HEIGHT_HOME / 100);
+	const backToTopThreshold = window.matchMedia("(max-width: 767px)").matches
+		? window.innerWidth * 0.75
+		: bannerHeight;
 	const toc = document.getElementById("toc-wrapper");
 
 	if (backToTopBtn) {
-		if (scrollTop > bannerHeight) {
+		if (scrollTop > backToTopThreshold) {
 			backToTopBtn.classList.remove("hide");
 		} else {
 			backToTopBtn.classList.add("hide");

@@ -17,10 +17,12 @@ const ICONS = {
 		path: "M12 17V7Q9.925 7 8.463 8.463T7 12t1.463 3.538T12 17m0 5q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12t.788-3.9t2.137-3.175T8.1 2.788T12 2t3.9.788t3.175 2.137T21.213 8.1T22 12t-.788 3.9t-2.137 3.175t-3.175 2.138T12 22m0-2q3.35 0 5.675-2.325T20 12t-2.325-5.675T12 4T6.325 6.325T4 12t2.325 5.675T12 20",
 	},
 	"fa6-solid:chevron-right": {
+		width: "0.625em",
 		viewBox: "0 0 320 512",
 		path: "M310.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L242.7 256L73.4 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z",
 	},
 	"fa6-solid:arrow-rotate-left": {
+		width: "1em",
 		viewBox: "0 0 512 512",
 		path: "M125.7 160H176c17.7 0 32 14.3 32 32s-14.3 32-32 32H48c-17.7 0-32-14.3-32-32V64c0-17.7 14.3-32 32-32s32 14.3 32 32v51.2l17.6-17.6c87.5-87.5 229.3-87.5 316.8 0s87.5 229.3 0 316.8s-229.3 87.5-316.8 0c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0c62.5 62.5 163.8 62.5 226.3 0s62.5-163.8 0-226.3s-163.8-62.5-226.3 0z",
 	},
@@ -32,11 +34,12 @@ let { icon, class: className = "" }: { icon: InlineIconName; class?: string } =
 	$props();
 
 const definition = $derived(ICONS[icon]);
+const iconWidth = $derived("width" in definition ? definition.width : "1em");
 </script>
 
 <svg
 	xmlns="http://www.w3.org/2000/svg"
-	width="1em"
+	width={iconWidth}
 	height="1em"
 	viewBox={definition.viewBox}
 	aria-hidden="true"
