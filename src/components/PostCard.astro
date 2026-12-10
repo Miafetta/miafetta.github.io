@@ -29,22 +29,21 @@ const coverSizes =
 const { remarkPluginFrontmatter } = await render(entry);
 ---
 <div class:list={["card-base @container/post-card flex flex-col-reverse md:flex-col w-full rounded-[var(--radius-large)] overflow-hidden relative", className]} style={style}>
-    <div class:list={["px-5 md:pl-9 md:pr-2 pt-2 md:pt-7 pb-5 md:pb-6 relative", {"w-full md:w-[calc(100%_-_52px_-_12px)]": !hasCover, "w-full md:w-[calc(100%_-_var(--coverWidth)_-_12px)] md:@max-[52rem]/post-card:pb-9": hasCover}]}>
+    <div class:list={["px-5 md:pl-9 md:pr-2 pt-4 md:pt-7 pb-5 md:pb-6 relative", {"w-full md:w-[calc(100%_-_52px_-_12px)]": !hasCover, "w-full md:w-[calc(100%_-_var(--coverWidth)_-_12px)] md:@max-[52rem]/post-card:pb-9": hasCover}]}>
         <h2 class="@container/post-title md:-mr-3">
             <a href={url} title={title}
-               class="relative transition group flex items-center gap-0 max-md:min-h-[44px]
-            mb-2 md:mb-3 text-[clamp(0.875rem,4.75cqi,1.5rem)]/[1.3] md:text-[clamp(1rem,5.14cqi,1.875rem)]/[1.35] font-bold text-90
+               class="relative transition group block md:flex md:items-center md:gap-0 w-full
+            mb-3 text-3xl md:text-[clamp(1rem,5.14cqi,1.875rem)]/[1.35] font-bold text-90
             hover:text-[var(--primary)] dark:hover:text-[var(--primary)]
             active:text-[var(--title-active)] dark:active:text-[var(--title-active)]
             focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]
             before:w-1 before:h-5 before:rounded-md before:bg-[var(--primary)]
             before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-[1.125rem] before:hidden md:before:block
             ">
-                <span class="min-w-0 truncate">{title}</span>
-                <span aria-hidden="true" class="shrink-0 inline-flex items-center md:w-0 md:overflow-visible">
+                <span class="md:min-w-0 md:truncate">{title}</span><Icon aria-hidden="true" name="material-symbols:chevron-right-rounded" class="inline text-[2rem] text-[var(--primary)] md:hidden -mt-1 align-middle" /><span aria-hidden="true" class="hidden md:inline-flex shrink-0 items-center md:w-0 md:overflow-visible">
                     <Icon name="material-symbols:chevron-right-rounded"
-                          class="shrink-0 text-[0.75em] md:text-[1.25rem] text-[var(--primary)] motion-safe:transition
-                          md:opacity-0 md:-translate-x-1 group-hover:opacity-100 md:group-hover:translate-x-0 group-focus-visible:opacity-100"></Icon>
+                          class="shrink-0 text-[1.25rem] text-[var(--primary)] motion-safe:transition
+                          opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100"></Icon>
                 </span>
             </a>
         </h2>
