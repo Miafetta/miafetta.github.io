@@ -33,7 +33,7 @@ export const siteConfig: SiteConfig = {
 		enable: true, // Display the phone status in the top left corner
 		apiUrl: "https://api.miafetta.cafe/hikari/status", // API endpoint to fetch the latest phone status.
 		refreshInterval: 60_000, // Refresh interval for fetching phone status in milliseconds. Default is 60 seconds.
-		fallbackTitle: "绝赞摸鱼中……", // Fallback title to display when the API request fails or returns an error
+		fallbackTitle: "绝赞摸鱼中......", // Fallback title to display when the API request fails or returns an error
 	},
 	favicon: [
 		{ src: "/favicon.ico", sizes: "16x16 32x32 48x48" },
@@ -64,11 +64,11 @@ export const profileConfig: ProfileConfig = {
 	bio: "Currently a CS Undergraduate at Xi'an Jiaotong University.",
 	links: [
 		{
-			name: "GitHub",
-			icon: "fa6-brands:github", // Visit https://icones.js.org/ for icon codes
+			name: "Bilibili",
+			icon: "fa6-brands:bilibili", // Visit https://icones.js.org/ for icon codes
 			// You will need to install the corresponding icon set if it's not already included
 			// `pnpm add @iconify-json/<icon-set-name>`
-			url: "https://github.com/Miafetta",
+			url: "https://space.bilibili.com/141159531",
 		},
 		{
 			name: "LinkedIn",

@@ -11,7 +11,7 @@ numbering: none
     <div class="gc-titlebar" style="margin-bottom: 0;">
       <div class="gc-titlebar-left">
         <div class="gc-owner">
-          <div class="gc-avatar" style="background-image: url('https://ziyuliu258.cn/images/avatar.jpg'); background-color: transparent;"></div>
+          <div class="gc-avatar" style="background-image: url('https://ziyuliu258.cn/blog/images/avatar.jpg'); background-color: transparent;"></div>
           <div class="gc-repo">ziyuliu258</div>
         </div>
       </div>
