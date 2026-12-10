@@ -7,7 +7,7 @@ image: "./cover.jpg"
 coverCredit:
   text: "あつまる / 「仕事絵」 藍月なくる生誕祭2023"
   url: "https://www.pixiv.net/artworks/109361261"
-tags: ["软件包管理", "Windows", "Scoop", "PowerShell"]
+tags: ["Windows", "Scoop", "PowerShell"]
 category: "学习笔记"
 draft: false
 numbering: H2

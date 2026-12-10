@@ -7,7 +7,7 @@ image: "./cover.png"
 coverCredit:
   text: "藤ちょこ（藤原） / 二人だけの楽園"
   url: "https://www.pixiv.net/artworks/120269913"
-tags: ["美化", "Linux", "Arch Linux", "Plymouth", "systemd-boot"]
+tags: ["美化", "Linux", "Arch Linux", "Plymouth"]
 category: "指南"
 draft: false
 numbering: H2

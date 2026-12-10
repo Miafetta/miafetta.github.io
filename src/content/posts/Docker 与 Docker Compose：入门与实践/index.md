@@ -7,7 +7,7 @@ image: "./cover.png"
 coverCredit:
   text: "janyhero / Alice"
   url: "https://www.pixiv.net/artworks/97808075"
-tags: ["容器", "Linux", "Windows", "Docker", "Docker Compose"]
+tags: ["容器", "Docker", "Docker Compose"]
 category: "学习笔记"
 draft: false
 numbering: H2

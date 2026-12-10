@@ -7,7 +7,7 @@ image: "./cover.png"
 coverCredit:
   text: "ミリペパー / 何かお探しですか？"
   url: "https://www.pixiv.net/artworks/133825160"
-tags: ["消息队列", "RabbitMQ", "Docker", "Python"]
+tags: ["消息队列", "RabbitMQ", "Docker"]
 category: "学习笔记"
 draft: false
 numbering: H2

@@ -7,7 +7,7 @@ image: "./cover.jpg"
 coverCredit:
   text: "紺屋 / Sense"
   url: "https://www.pixiv.net/artworks/132952842"
-tags: ["美化", "Windows", "Oh My Posh", "PowerShell", "Windows Terminal"]
+tags: ["美化", "Windows", "Oh My Posh"]
 category: "指南"
 draft: false
 numbering: H2

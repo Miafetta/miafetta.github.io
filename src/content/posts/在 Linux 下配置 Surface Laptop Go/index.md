@@ -2,12 +2,12 @@
 title: "在 Linux 下配置 Surface Laptop Go"
 published: 2026-04-15
 updated: 2026-09-20
-description: "Surface Laptop Go 装好 Linux 后指纹失效、屏幕滚动出现撕裂、休眠唤醒后键盘触控板失灵？本文记录这些硬件适配问题在 Arch 系发行版下的解决方法。"
+description: "Surface Laptop Go 装好 Linux 后指纹失效、屏幕撕裂、休眠唤醒后键盘触控板失灵？本文记录这些硬件适配问题在 Arch 系发行版下的解决方法。"
 image: "./cover.png"
 coverCredit:
   text: "おむたつ/omutatsu / 私は、私達は"
   url: "https://www.pixiv.net/artworks/105565364"
-tags: ["Linux", "Arch Linux", "Surface", "Secure Boot"]
+tags: ["Linux", "Arch Linux", "Surface"]
 category: "问题修复"
 draft: false
 numbering: H2
