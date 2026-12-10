@@ -14,6 +14,14 @@ const archiveDescription =
 
 <MainGridLayout title={archiveTitle} description={archiveDescription} canonical={url("/archive/")}>
     <h1 class="sr-only">{archiveTitle}</h1>
-    <ArchivePanel sortedPosts={sortedPostsList} client:load></ArchivePanel>
+    <ArchivePanel
+        sortedPosts={sortedPostsList}
+        postUrlPrefix={url("/posts/")}
+        labels={{
+            postCount: i18n(I18nKey.postCount),
+            postsCount: i18n(I18nKey.postsCount),
+        }}
+        client:load
+    ></ArchivePanel>
 </MainGridLayout>
 

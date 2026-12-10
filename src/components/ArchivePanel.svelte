@@ -1,15 +1,6 @@
 <script lang="ts">
 import { onMount } from "svelte";
 
-import I18nKey from "../i18n/i18nKey";
-import { i18n } from "../i18n/translation";
-import { getPostUrlBySlug } from "../utils/url-utils";
-
-export let tags: string[] = [];
-export let categories: string[] = [];
-export let sortedPosts: Post[] = [];
-let uncategorized: string | null = null;
-
 interface Post {
 	slug: string;
 	data: {
@@ -20,12 +11,33 @@ interface Post {
 	};
 }
 
+interface Props {
+	tags?: string[];
+	categories?: string[];
+	sortedPosts?: Post[];
+	postUrlPrefix: string;
+	labels: {
+		postCount: string;
+		postsCount: string;
+	};
+}
+
 interface Group {
 	year: number;
 	posts: Post[];
 }
 
-let groups: Group[] = [];
+let {
+	tags = [],
+	categories = [],
+	sortedPosts = [],
+	postUrlPrefix,
+	labels,
+}: Props = $props();
+
+let selectedTags = $state<string[] | null>(null);
+let selectedCategories = $state<string[] | null>(null);
+let uncategorized = $state<string | null>(null);
 
 function toDate(date: Date | string) {
 	return date instanceof Date ? date : new Date(date);
@@ -42,26 +54,30 @@ function formatTag(tagList: string[]) {
 	return tagList.map((t) => `#${t}`).join(" ");
 }
 
+function buildPostUrl(slug: string) {
+	return `${postUrlPrefix}${slug}/`;
+}
+
 function buildGroups(
 	posts: Post[],
-	selectedTags: string[],
-	selectedCategories: string[],
+	activeTags: string[],
+	activeCategories: string[],
 	showUncategorized: string | null,
-) {
+): Group[] {
 	let filteredPosts: Post[] = posts;
 
-	if (selectedTags.length > 0) {
+	if (activeTags.length > 0) {
 		filteredPosts = filteredPosts.filter(
 			(post) =>
 				Array.isArray(post.data.tags) &&
-				post.data.tags.some((tag) => selectedTags.includes(tag)),
+				post.data.tags.some((tag) => activeTags.includes(tag)),
 		);
 	}
 
-	if (selectedCategories.length > 0) {
+	if (activeCategories.length > 0) {
 		filteredPosts = filteredPosts.filter(
 			(post) =>
-				post.data.category && selectedCategories.includes(post.data.category),
+				post.data.category && activeCategories.includes(post.data.category),
 		);
 	}
 
@@ -87,20 +103,25 @@ function buildGroups(
 	}));
 }
 
-$: groups = buildGroups(sortedPosts, tags, categories, uncategorized).sort(
-	(a, b) => b.year - a.year,
+const groups = $derived(
+	buildGroups(
+		sortedPosts,
+		selectedTags ?? tags,
+		selectedCategories ?? categories,
+		uncategorized,
+	).sort((a, b) => b.year - a.year),
 );
 
 onMount(() => {
 	const params = new URLSearchParams(window.location.search);
-	tags = params.has("tag") ? params.getAll("tag") : [];
-	categories = params.has("category") ? params.getAll("category") : [];
+	selectedTags = params.has("tag") ? params.getAll("tag") : [];
+	selectedCategories = params.has("category") ? params.getAll("category") : [];
 	uncategorized = params.get("uncategorized");
 });
 </script>
 
 <div class="card-base px-8 py-6">
-    {#each groups as group}
+    {#each groups as group (group.year)}
         <div>
             <div class="flex flex-row w-full items-center h-[3.75rem]">
                 <h2 class="w-[15%] md:w-[10%] transition text-2xl font-bold text-right text-75">
@@ -113,13 +134,13 @@ onMount(() => {
                     ></div>
                 </div>
                 <div class="w-[70%] md:w-[80%] transition text-left text-50">
-                    {group.posts.length} {i18n(group.posts.length === 1 ? I18nKey.postCount : I18nKey.postsCount)}
+                    {group.posts.length} {group.posts.length === 1 ? labels.postCount : labels.postsCount}
                 </div>
             </div>
 
-            {#each group.posts as post}
+            {#each group.posts as post (post.slug)}
                 <a
-                        href={getPostUrlBySlug(post.slug)}
+                        href={buildPostUrl(post.slug)}
                         aria-label={post.data.title}
                         class="group btn-plain !block h-10 w-full rounded-lg hover:text-[initial]"
                 >

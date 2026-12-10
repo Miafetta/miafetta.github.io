@@ -1,19 +1,40 @@
 <script lang="ts">
-import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
-import Icon from "@iconify/svelte";
+import InlineIcon from "@components/misc/InlineIcon.svelte";
 import { getDefaultHue, getHue, setHue } from "@utils/setting-utils";
+import { onMount } from "svelte";
 
-let hue = getHue();
-const defaultHue = getDefaultHue();
+interface Props {
+	initialHue: number;
+	labels: {
+		themeColor: string;
+		resetToDefault: string;
+	};
+}
+
+let { initialHue, labels }: Props = $props();
+let defaultHue = $state(250);
+let hue = $state(250);
+let mounted = $state(false);
+
+onMount(() => {
+	defaultHue = getDefaultHue();
+	hue = getHue();
+	mounted = true;
+});
 
 function resetHue() {
-	hue = getDefaultHue();
-}
-
-$: if (hue || hue === 0) {
+	hue = defaultHue;
 	setHue(hue);
 }
+
+$effect(() => {
+	if (mounted && (hue || hue === 0)) {
+		setHue(hue);
+	}
+});
+
+const displayHue = $derived(mounted ? hue : initialHue);
+const isDefaultHue = $derived(mounted ? hue === defaultHue : true);
 </script>
 
 <div id="display-setting" class="float-panel float-panel-closed absolute transition-all w-80 right-4 px-4 py-4">
@@ -22,23 +43,23 @@ $: if (hue || hue === 0) {
             before:w-1 before:h-4 before:rounded-md before:bg-[var(--primary)]
             before:absolute before:-left-3 before:top-[0.33rem]"
         >
-            {i18n(I18nKey.themeColor)}
-            <button aria-label={i18n(I18nKey.resetToDefault)} class="btn-regular w-7 h-7 rounded-md  active:scale-90 will-change-transform"
-                    class:opacity-0={hue === defaultHue} class:pointer-events-none={hue === defaultHue} on:click={resetHue}>
+            {labels.themeColor}
+            <button aria-label={labels.resetToDefault} class="btn-regular w-7 h-7 rounded-md  active:scale-90 will-change-transform"
+                    class:opacity-0={isDefaultHue} class:pointer-events-none={isDefaultHue} onclick={resetHue}>
                 <div class="text-[var(--btn-content)]">
-                    <Icon icon="fa6-solid:arrow-rotate-left" class="text-[0.875rem]"></Icon>
+                    <InlineIcon icon="fa6-solid:arrow-rotate-left" class="text-[0.875rem]" />
                 </div>
             </button>
         </div>
         <div class="flex gap-1">
             <div id="hueValue" class="transition bg-[var(--btn-regular-bg)] w-10 h-7 rounded-md flex justify-center
             font-bold text-sm items-center text-[var(--btn-content)]">
-                {hue}
+                {displayHue}
             </div>
         </div>
     </div>
     <div class="w-full h-6 px-1 bg-[oklch(0.80_0.10_0)] dark:bg-[oklch(0.70_0.10_0)] rounded select-none">
-        <input aria-label={i18n(I18nKey.themeColor)} type="range" min="0" max="360" bind:value={hue}
+        <input aria-label={labels.themeColor} type="range" min="0" max="360" bind:value={hue}
                class="slider" id="colorSlider" step="5" style="width: 100%">
     </div>
 </div>

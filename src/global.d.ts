@@ -3,7 +3,8 @@ import type { Swup } from "@swup/astro/client";
 declare global {
 	interface Window {
 		swup: Swup;
-		pagefind: {
+		pagefind?: {
+			options?: (options: { excerptLength?: number }) => Promise<void>;
 			search: (query: string) => Promise<{
 				results: Array<{
 					data: () => Promise<SearchResult>;
