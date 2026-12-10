@@ -13,6 +13,7 @@ interface Props {
 	category: string | null;
 	hideTagsForMobile?: boolean;
 	hideUpdateDate?: boolean;
+	compact?: boolean;
 }
 const {
 	published,
@@ -21,8 +22,10 @@ const {
 	category,
 	hideTagsForMobile = false,
 	hideUpdateDate = false,
+	compact = false,
 } = Astro.props;
 const className = Astro.props.class;
+const labelSize = compact ? "text-sm md:text-[0.8125rem]/5" : "text-sm";
 ---
 
 <div class:list={["flex flex-wrap text-neutral-500 dark:text-neutral-400 items-center gap-4 gap-x-4 gap-y-2", className]}>
@@ -33,7 +36,7 @@ const className = Astro.props.class;
             <Icon name="material-symbols:calendar-today-outline-rounded" class="text-xl"></Icon>
         </div>
         <span class="sr-only">{i18n(I18nKey.publishedAt)} </span>
-        <time datetime={formatDateToYYYYMMDD(published)} class="text-50 text-sm font-medium">{formatDateToYYYYMMDD(published)}</time>
+        <time datetime={formatDateToYYYYMMDD(published)} class:list={["text-50 font-medium", labelSize]}>{formatDateToYYYYMMDD(published)}</time>
     </div>
 
     <!-- update date -->
@@ -44,7 +47,7 @@ const className = Astro.props.class;
                 <Icon name="material-symbols:edit-calendar-outline-rounded" class="text-xl"></Icon>
             </div>
             <span class="sr-only">{i18n(I18nKey.updatedAt)} </span>
-            <time datetime={formatDateToYYYYMMDD(updated ?? published)} class="text-50 text-sm font-medium">{formatDateToYYYYMMDD(updated ?? published)}</time>
+            <time datetime={formatDateToYYYYMMDD(updated ?? published)} class:list={["text-50 font-medium", labelSize]}>{formatDateToYYYYMMDD(updated ?? published)}</time>
         </div>
     )}
 
@@ -56,8 +59,7 @@ const className = Astro.props.class;
         </div>
         <div class="flex flex-row flex-nowrap items-center">
             <a href={getCategoryUrl(category)} aria-label={formatI18n(I18nKey.viewCategoryPosts, {category: category || i18n(I18nKey.uncategorized)})}
-               class="link-lg transition text-50 text-sm font-medium
-                            hover:text-[var(--primary)] dark:hover:text-[var(--primary)] whitespace-nowrap">
+               class:list={["link-lg transition text-50 font-medium hover:text-[var(--primary)] dark:hover:text-[var(--primary)] whitespace-nowrap", labelSize]}>
                 {category || i18n(I18nKey.uncategorized)}
             </a>
         </div>
@@ -71,14 +73,13 @@ const className = Astro.props.class;
         </div>
         <div class="flex flex-row flex-nowrap items-center">
             {(tags && tags.length > 0) && tags.map((tag, i) => (
-                <div class:list={[{"hidden": i == 0}, "mx-1.5 text-[var(--meta-divider)] text-sm"]}>/</div>
+                <div class:list={[{"hidden": i == 0}, "mx-1.5 text-[var(--meta-divider)]", labelSize]}>/</div>
                 <a href={getTagUrl(tag)} aria-label={formatI18n(I18nKey.viewTagPosts, {tag: tag.trim()})}
-                   class="link-lg transition text-50 text-sm font-medium
-                                hover:text-[var(--primary)] dark:hover:text-[var(--primary)] whitespace-nowrap">
+                   class:list={["link-lg transition text-50 font-medium hover:text-[var(--primary)] dark:hover:text-[var(--primary)] whitespace-nowrap", labelSize]}>
                     {tag.trim()}
                 </a>
             ))}
-            {!(tags && tags.length > 0) && <div class="transition text-50 text-sm font-medium">{i18n(I18nKey.noTags)}</div>}
+            {!(tags && tags.length > 0) && <div class:list={["transition text-50 font-medium", labelSize]}>{i18n(I18nKey.noTags)}</div>}
         </div>
     </div>
 </div>

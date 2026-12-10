@@ -2,7 +2,7 @@
 title: "在树莓派上部署 Docker 应用"
 published: 2026-05-21
 updated: 2026-09-20
-description: "拯救你闲置的树莓派！本文以 Raspberry Pi 4B 为例，整理了 WatchTower、SakuraFrp、Syncthing 和 RabbitMQ 等常用 Docker 应用的部署方法~"
+description: "拯救你闲置的树莓派！本文以 Raspberry Pi 4B 为例，介绍 WatchTower、SakuraFrp、Syncthing 和 RabbitMQ 的 Docker 部署方法。"
 image: "./cover.jpg"
 coverCredit:
   text: "Umi / OC"
