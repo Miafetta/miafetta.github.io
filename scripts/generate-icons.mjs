@@ -26,6 +26,9 @@ for (const size of [16, 32, 48, 180, 192, 512]) {
     if (size === 16 || size === 32 || size === 192) {
         await sharp(target).png().toFile(fileURLToPath(new URL(`favicon-${size}x${size}.png`, faviconDirectory)));
     }
+    if (size === 180) {
+        await sharp(target).png().toFile(fileURLToPath(new URL("apple-touch-icon.png", faviconDirectory)));
+    }
 }
 await writeFaviconIco();
 const image = await sharp(source).rotate().resize(512, 512, { fit: "cover" }).png().toBuffer();

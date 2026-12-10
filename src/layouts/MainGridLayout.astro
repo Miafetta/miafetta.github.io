@@ -30,6 +30,10 @@ interface Props {
 	currentCategory?: string | null;
 	currentTags?: string[];
 	hasMath?: boolean;
+	noindex?: boolean;
+	publishedTime?: string;
+	modifiedTime?: string;
+	articleTags?: string[];
 }
 
 const {
@@ -46,6 +50,10 @@ const {
 	currentCategory,
 	currentTags,
 	hasMath = false,
+	noindex = false,
+	publishedTime,
+	modifiedTime,
+	articleTags = [],
 } = Astro.props;
 const hasArticleSidebar =
 	currentCategory !== undefined || currentTags !== undefined;
@@ -62,7 +70,7 @@ const mainPanelTop = siteConfig.banner.enable
 	: "5.5rem";
 ---
 
-<Layout title={title} banner={banner} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} image={image} canonical={canonical} hasMath={hasMath}>
+<Layout title={title} banner={banner} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} image={image} canonical={canonical} hasMath={hasMath} noindex={noindex} publishedTime={publishedTime} modifiedTime={modifiedTime} articleTags={articleTags}>
 
 <!-- Navbar -->
 <slot slot="head" name="head"></slot>
