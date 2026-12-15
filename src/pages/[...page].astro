@@ -8,6 +8,7 @@ import I18nKey from "../i18n/i18nKey";
 import { formatI18n } from "../i18n/translation";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
 import { getSortedPosts } from "../utils/content-utils";
+import { buildWebsiteSchema, serializeJsonLd } from "../utils/schema-utils";
 
 export const getStaticPaths = (async ({ paginate }) => {
 	const allBlogPosts = await getSortedPosts();
@@ -26,9 +27,13 @@ const pageTitle = isFirstPage ? undefined : pageNumberLabel;
 const pageDescription = isFirstPage
 	? "Miafetta 的个人技术博客，记录 Linux 桌面与系统配置、Docker 与容器部署、树莓派与 Jetson 边缘设备实践，以及 Windows 开发环境与实用工具折腾笔记。"
 	: `${siteConfig.title} 博客文章列表${pageNumberLabel}（共 ${page.lastPage} 页），继续浏览 Linux、Docker、树莓派、Jetson 与效率工具等技术实践记录。`;
+const websiteJsonLd = isFirstPage
+	? buildWebsiteSchema(Astro.site ?? Astro.url, pageDescription)
+	: undefined;
 ---
 
 <MainGridLayout title={pageTitle} description={pageDescription}>
+    {websiteJsonLd && <script is:inline slot="head" type="application/ld+json" set:html={serializeJsonLd(websiteJsonLd)}></script>}
     {!isFirstPage && <h1 class="sr-only">{`${siteConfig.title} - ${pageNumberLabel}`}</h1>}
     <PostList page={page}></PostList>
     <Pagination class="mx-auto onload-animation" page={page} style={`animation-delay: calc(var(--content-delay) + ${(len)*50}ms)`}></Pagination>

@@ -7,6 +7,9 @@ const home = await readFile(new URL("index.html", dist), "utf8");
 const homeOgUrl = getMetaContent(home, "property", "og:url");
 assert.ok(homeOgUrl, "Homepage missing og:url");
 const site = new URL("/", homeOgUrl);
+const websiteId = new URL("#website", site).href;
+const meUrl = new URL("me/", site).href;
+const authorId = `${meUrl}#person`;
 
 const robots = await readFile(new URL("robots.txt", dist), "utf8");
 assert.ok(!/^Disallow:\s*\/(?:_astro\/)?\s*$/m.test(robots), "Images must be crawlable");
@@ -45,17 +48,55 @@ for (const page of pages) {
     const tocCount = (html.match(/\sid="toc"/g) ?? []).length;
     assert.equal(tocCount, html.includes("<table-of-contents") ? 1 : 0, `Unexpected TOC container on ${page.label}`);
 
+    if (page.segments.length === 0) {
+        const blocks = getJsonLdBlocks(html, page.label);
+        assert.equal(blocks.length, 1, `Expected single JSON-LD block on ${page.label}`);
+        const website = blocks[0];
+        assert.equal(website["@type"], "WebSite", page.label);
+        assert.equal(website["@id"], websiteId, `WebSite @id mismatch: ${page.label}`);
+        assert.equal(website.url, expectedCanonical, `WebSite url mismatch: ${page.label}`);
+        assert.ok(typeof website.name === "string" && website.name.trim().length > 0, page.label);
+        assert.ok(typeof website.description === "string" && website.description.trim().length > 0, page.label);
+        assert.ok(typeof website.inLanguage === "string" && !website.inLanguage.includes("_"), `Invalid WebSite inLanguage: ${page.label}`);
+        checkPersonSchema(website.author, page.label);
+    }
+
+    if (page.segments.length === 1 && page.segments[0] === "me") {
+        const blocks = getJsonLdBlocks(html, page.label);
+        assert.equal(blocks.length, 1, `Expected single JSON-LD block on ${page.label}`);
+        const profilePage = blocks[0];
+        assert.equal(profilePage["@type"], "ProfilePage", page.label);
+        assert.equal(profilePage["@id"], expectedCanonical, `ProfilePage @id mismatch: ${page.label}`);
+        assert.equal(profilePage.url, expectedCanonical, `ProfilePage url mismatch: ${page.label}`);
+        assert.equal(profilePage.isPartOf?.["@id"], websiteId, `ProfilePage isPartOf mismatch: ${page.label}`);
+        assert.ok(typeof profilePage.inLanguage === "string" && !profilePage.inLanguage.includes("_"), `Invalid ProfilePage inLanguage: ${page.label}`);
+        checkPersonSchema(profilePage.mainEntity, page.label);
+        if (profilePage.mainEntity?.image) {
+            const avatar = new URL(profilePage.mainEntity.image, site);
+            if (avatar.origin === site.origin) {
+                const asset = await readFile(new URL(`.${avatar.pathname}`, dist));
+                assert.ok(asset.length > 0, `Missing profile image: ${avatar.pathname}`);
+            }
+        }
+    }
+
     if (page.segments[0] === "posts") {
         const cover = html.match(/<div[^>]*id="post-cover"[^>]*>[\s\S]*?<img[^>]*src="([^"]+)"/);
-        const jsonLd = html.match(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/);
-        assert.ok(jsonLd, `Missing structured data: ${page.label}`);
-        const article = JSON.parse(jsonLd[1]);
+        const blocks = getJsonLdBlocks(html, page.label);
+        assert.equal(blocks.length, 1, `Expected single JSON-LD block: ${page.label}`);
+        const article = blocks[0];
         assert.equal(article["@type"], "BlogPosting", page.label);
         assert.ok(typeof article.headline === "string" && article.headline.trim().length > 0, page.label);
         assert.ok(typeof article.description === "string" && article.description.trim().length > 0, page.label);
         assert.equal(article.image, cover ? new URL(cover[1], site).href : undefined, page.label);
         assert.equal(article.url, expectedCanonical, `JSON-LD url mismatch: ${page.label}`);
         assert.equal(article.mainEntityOfPage?.["@id"], expectedCanonical, `JSON-LD mainEntityOfPage mismatch: ${page.label}`);
+        assert.equal(article.isPartOf?.["@id"], websiteId, `JSON-LD isPartOf mismatch: ${page.label}`);
+        assert.ok(typeof article.wordCount === "number" && article.wordCount > 0, `Invalid wordCount: ${page.label}`);
+        if (article.articleSection !== undefined) {
+            assert.ok(typeof article.articleSection === "string" && article.articleSection.trim().length > 0, `Invalid articleSection: ${page.label}`);
+        }
+        checkPersonSchema(article.author, page.label);
         assert.match(String(article.datePublished), /^\d{4}-\d{2}-\d{2}$/, `Invalid datePublished: ${page.label}`);
         if (article.dateModified !== undefined) {
             assert.match(String(article.dateModified), /^\d{4}-\d{2}-\d{2}$/, `Invalid dateModified: ${page.label}`);
@@ -65,6 +106,7 @@ for (const page of pages) {
     }
 }
 
+await checkNotFoundPage();
 await checkSitemaps();
 await checkRss();
 await checkFavicons();
@@ -133,6 +175,42 @@ function checkPageMetadata(html, label, expectedCanonical) {
 
     assert.equal(getMetaContent(html, "property", "og:description")?.trim(), rawDescription, `og:description mismatch on ${label}`);
     assert.equal(getMetaContent(html, "name", "twitter:description")?.trim(), rawDescription, `twitter:description mismatch on ${label}`);
+}
+
+async function checkNotFoundPage() {
+    const html = await readFile(new URL("404.html", dist), "utf8");
+    const robotsMeta = getMetaContent(html, "name", "robots") ?? "";
+    assert.ok(/\bnoindex\b/i.test(robotsMeta), "404.html must include noindex");
+    assert.deepEqual(getLinkHrefs(html, "canonical"), [], "404.html must not emit a canonical link");
+    assert.equal(getMetaContent(html, "property", "og:url"), undefined, "404.html must not emit og:url");
+    assert.equal(getMetaContent(html, "name", "twitter:url"), undefined, "404.html must not emit twitter:url");
+    const h1s = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)]
+        .map(match => decodeHtmlEntities(match[1].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim());
+    assert.equal(h1s.length, 1, `Expected single H1 on 404.html, found ${h1s.length}`);
+    assert.ok(h1s[0].length > 0, "Empty H1 on 404.html");
+}
+
+function getJsonLdBlocks(html, label) {
+    return [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)]
+        .map((match, index) => {
+            try {
+                return JSON.parse(match[1]);
+            } catch (error) {
+                assert.fail(`Invalid JSON-LD block #${index + 1} on ${label}: ${error}`);
+            }
+        });
+}
+
+function checkPersonSchema(person, label) {
+    assert.ok(person && typeof person === "object", `Missing Person schema on ${label}`);
+    assert.equal(person["@type"], "Person", `Invalid Person @type on ${label}`);
+    assert.equal(person["@id"], authorId, `Person @id mismatch on ${label}`);
+    assert.equal(person.url, meUrl, `Person url mismatch on ${label}`);
+    assert.ok(typeof person.name === "string" && person.name.trim().length > 0, `Missing Person name on ${label}`);
+    assert.ok(Array.isArray(person.sameAs) && person.sameAs.length > 0, `Missing Person sameAs on ${label}`);
+    for (const url of person.sameAs) {
+        assert.match(String(url), /^https:\/\//, `Invalid Person sameAs URL on ${label}: ${url}`);
+    }
 }
 
 async function checkSitemaps() {

@@ -2,9 +2,12 @@
 
 import { getEntry, render } from "astro:content";
 import Markdown from "@components/misc/Markdown.astro";
+import { profileConfig } from "../config";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
+import { getImageUrl } from "../utils/image-utils";
+import { buildProfilePageSchema, serializeJsonLd } from "../utils/schema-utils";
 
 const mePost = await getEntry("spec", "me");
 
@@ -13,10 +16,19 @@ if (!mePost) {
 }
 
 const { Content, headings, remarkPluginFrontmatter } = await render(mePost);
+const siteOrigin = Astro.site ?? Astro.url;
 const meDescription =
 	"Kerui Shen (沈可瑞), CS undergraduate and incoming master's student at XJTU (advised by Prof. Danfeng Shan), researching computer networks and AI infrastructure.";
+const avatarImage = profileConfig.avatar
+	? await getImageUrl(profileConfig.avatar, siteOrigin)
+	: undefined;
+const profileJsonLd = buildProfilePageSchema(siteOrigin, {
+	description: meDescription,
+	image: avatarImage,
+});
 ---
 <MainGridLayout title={i18n(I18nKey.me)} description={meDescription} headings={headings} showToc={true} showPhoneStatus={false} hasMath={Boolean(remarkPluginFrontmatter.hasMath)}>
+    <script is:inline slot="head" type="application/ld+json" set:html={serializeJsonLd(profileJsonLd)}></script>
     <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32">
         <div class="card-base z-10 px-6 md:px-9 py-6 relative w-full ">
             <Markdown class="mt-2" lang="en">

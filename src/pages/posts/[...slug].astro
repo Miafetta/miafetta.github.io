@@ -8,6 +8,11 @@ import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getSortedPosts } from "@utils/content-utils";
 import { getImageUrl } from "@utils/image-utils";
 import {
+	buildAuthorSchema,
+	buildWebsiteReference,
+	serializeJsonLd,
+} from "@utils/schema-utils";
+import {
 	buildCanonicalUrl,
 	getPostContentBasePath,
 	getPostUrlBySlug,
@@ -15,7 +20,7 @@ import {
 import { Icon } from "astro-icon/components";
 import ImageWrapper from "../../components/misc/ImageWrapper.astro";
 import PostMetadata from "../../components/PostMeta.astro";
-import { licenseConfig, profileConfig, siteConfig } from "../../config";
+import { licenseConfig, siteConfig } from "../../config";
 import { formatDateToYYYYMMDD } from "../../utils/date-utils";
 
 export async function getStaticPaths() {
@@ -51,6 +56,12 @@ const coverImage = entry.data.image
 			getPostContentBasePath(entry),
 		)
 	: undefined;
+const wordCount =
+	typeof remarkPluginFrontmatter.words === "number" &&
+	remarkPluginFrontmatter.words > 0
+		? remarkPluginFrontmatter.words
+		: undefined;
+const articleSection = entry.data.category?.trim() || undefined;
 
 const jsonLd = {
 	"@context": "https://schema.org",
@@ -62,12 +73,11 @@ const jsonLd = {
 		"@type": "WebPage",
 		"@id": canonicalUrl,
 	},
+	isPartOf: buildWebsiteReference(siteOrigin),
+	...(articleSection ? { articleSection } : {}),
+	...(wordCount ? { wordCount } : {}),
 	keywords: entry.data.tags,
-	author: {
-		"@type": "Person",
-		name: profileConfig.name,
-		url: new URL("/", siteOrigin).href,
-	},
+	author: buildAuthorSchema(siteOrigin),
 	datePublished: formatDateToYYYYMMDD(entry.data.published),
 	...(entry.data.updated
 		? { dateModified: formatDateToYYYYMMDD(entry.data.updated) }
@@ -75,7 +85,7 @@ const jsonLd = {
 	inLanguage: entry.data.lang
 		? entry.data.lang.replace("_", "-")
 		: siteConfig.lang.replace("_", "-"),
-	image: coverImage,
+	...(coverImage ? { image: coverImage } : {}),
 };
 ---
 <MainGridLayout
@@ -94,7 +104,7 @@ const jsonLd = {
     currentTags={entry.data.tags}
     hasMath={Boolean(remarkPluginFrontmatter.hasMath)}
 >
-    <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
+    <script is:inline slot="head" type="application/ld+json" set:html={serializeJsonLd(jsonLd)}></script>
     <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative mb-4">
         <div id="post-container" class:list={["card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full ",
             {}
