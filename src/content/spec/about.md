@@ -16,7 +16,7 @@ numbering: none
         </div>
       </div>
     </div>
-    <div class="gc-description" style="margin-bottom: 0;">日拱一卒，功不唐捐。</div>
+    <div class="gc-description" style="margin-bottom: 0;">昼短苦夜长，何不秉烛游！</div>
   </a>
   
   <a class="card-github no-styling" href="https://yibinlin6.github.io/" target="_blank" rel="noopener">
@@ -28,7 +28,7 @@ numbering: none
         </div>
       </div>
     </div>
-    <div class="gc-description" style="margin-bottom: 0;">CS Undergraduate @XJTU</div>
+    <div class="gc-description" style="margin-bottom: 0;">在这里分享学习笔记、技术实践和生活随想。</div>
   </a> 
 </div>
 
