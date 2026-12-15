@@ -5,7 +5,7 @@ export const ko: Translation = {
 	[Key.home]: "홈",
 	[Key.about]: "사이트 소개",
 	[Key.archive]: "아카이브",
-	[Key.resume]: "내 소개",
+	[Key.me]: "내 소개",
 	[Key.search]: "검색",
 
 	[Key.tags]: "태그",
@@ -41,7 +41,7 @@ export const ko: Translation = {
 	[Key.menu]: "메뉴",
 	[Key.navMenu]: "내비게이션 메뉴",
 	[Key.backToTop]: "맨 위로",
-	[Key.goToResumePage]: "이력서 페이지로 이동",
+	[Key.goToMePage]: "내 소개 페이지로 이동",
 	[Key.visitImageSource]: "이미지 출처 열기",
 	[Key.bannerImageAlt]: "블로그 배너 이미지: {credit}",
 	[Key.profileImageAlt]: "작성자 프로필 이미지: {name}",

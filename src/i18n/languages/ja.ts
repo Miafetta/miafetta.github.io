@@ -5,7 +5,7 @@ export const ja: Translation = {
 	[Key.home]: "Home",
 	[Key.about]: "このサイトについて",
 	[Key.archive]: "Archive",
-	[Key.resume]: "私について",
+	[Key.me]: "私について",
 	[Key.search]: "検索",
 
 	[Key.tags]: "タグ",
@@ -41,7 +41,7 @@ export const ja: Translation = {
 	[Key.menu]: "メニュー",
 	[Key.navMenu]: "ナビゲーションメニュー",
 	[Key.backToTop]: "トップへ戻る",
-	[Key.goToResumePage]: "プロフィールページへ移動",
+	[Key.goToMePage]: "プロフィールページへ移動",
 	[Key.visitImageSource]: "画像の出典を開く",
 	[Key.bannerImageAlt]: "ブログのバナー画像: {credit}",
 	[Key.profileImageAlt]: "作者のプロフィール画像: {name}",

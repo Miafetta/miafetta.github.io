@@ -5,7 +5,7 @@ export const es: Translation = {
 	[Key.home]: "Inicio",
 	[Key.about]: "Sobre este sitio",
 	[Key.archive]: "Archivo",
-	[Key.resume]: "Sobre mí",
+	[Key.me]: "Sobre mí",
 	[Key.search]: "Buscar",
 
 	[Key.tags]: "Etiquetas",
@@ -41,7 +41,7 @@ export const es: Translation = {
 	[Key.menu]: "Menú",
 	[Key.navMenu]: "Menú de navegación",
 	[Key.backToTop]: "Volver arriba",
-	[Key.goToResumePage]: "Ir a la página de currículum",
+	[Key.goToMePage]: "Ir a la página Sobre mí",
 	[Key.visitImageSource]: "Visitar fuente de la imagen",
 	[Key.bannerImageAlt]: "Imagen de banner del blog: {credit}",
 	[Key.profileImageAlt]: "Imagen de perfil del autor: {name}",

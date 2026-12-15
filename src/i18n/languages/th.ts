@@ -5,7 +5,7 @@ export const th: Translation = {
 	[Key.home]: "หน้าแรก",
 	[Key.about]: "เกี่ยวกับเว็บไซต์นี้",
 	[Key.archive]: "คลัง",
-	[Key.resume]: "เกี่ยวกับฉัน",
+	[Key.me]: "เกี่ยวกับฉัน",
 	[Key.search]: "ค้นหา",
 
 	[Key.tags]: "ป้ายกำกับ",
@@ -41,7 +41,7 @@ export const th: Translation = {
 	[Key.menu]: "เมนู",
 	[Key.navMenu]: "เมนูนำทาง",
 	[Key.backToTop]: "กลับไปด้านบน",
-	[Key.goToResumePage]: "ไปยังหน้าเรซูเม่",
+	[Key.goToMePage]: "ไปยังหน้าเกี่ยวกับฉัน",
 	[Key.visitImageSource]: "เปิดแหล่งที่มาของรูปภาพ",
 	[Key.bannerImageAlt]: "ภาพแบนเนอร์ของบล็อก: {credit}",
 	[Key.profileImageAlt]: "ภาพโปรไฟล์ของผู้เขียน: {name}",

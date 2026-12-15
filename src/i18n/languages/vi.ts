@@ -5,7 +5,7 @@ export const vi: Translation = {
 	[Key.home]: "Trang chủ",
 	[Key.about]: "Về trang này",
 	[Key.archive]: "Kho bài",
-	[Key.resume]: "Về tôi",
+	[Key.me]: "Về tôi",
 	[Key.search]: "Tìm kiếm",
 
 	[Key.tags]: "Thẻ",
@@ -41,7 +41,7 @@ export const vi: Translation = {
 	[Key.menu]: "Menu",
 	[Key.navMenu]: "Menu điều hướng",
 	[Key.backToTop]: "Lên đầu trang",
-	[Key.goToResumePage]: "Đi tới trang hồ sơ",
+	[Key.goToMePage]: "Đi tới trang hồ sơ",
 	[Key.visitImageSource]: "Mở nguồn hình ảnh",
 	[Key.bannerImageAlt]: "Ảnh banner của blog: {credit}",
 	[Key.profileImageAlt]: "Ảnh hồ sơ của tác giả: {name}",

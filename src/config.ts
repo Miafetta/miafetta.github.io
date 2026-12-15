@@ -48,7 +48,7 @@ export const navBarConfig: NavBarConfig = {
 	links: [
 		LinkPreset.Home,
 		LinkPreset.Archive,
-		LinkPreset.Resume,
+		LinkPreset.Me,
 		LinkPreset.About,
 		{
 			name: "GitHub",
@@ -64,21 +64,21 @@ export const profileConfig: ProfileConfig = {
 	bio: "Currently a CS Undergraduate at Xi'an Jiaotong University.",
 	links: [
 		{
-			name: "Bilibili",
-			icon: "fa6-brands:bilibili", // Visit https://icones.js.org/ for icon codes
+			name: "Mail",
+			icon: "ic:baseline-mail", // Visit https://icones.js.org/ for icon codes
 			// You will need to install the corresponding icon set if it's not already included
 			// `pnpm add @iconify-json/<icon-set-name>`
-			url: "https://space.bilibili.com/141159531",
+			url: "mailto:2943812220@qq.com",
+		},
+		{
+			name: "ORCID",
+			icon: "fa6-brands:orcid",
+			url: "https://orcid.org/0009-0000-0518-9672",
 		},
 		{
 			name: "LinkedIn",
 			icon: "fa6-brands:linkedin",
 			url: "https://www.linkedin.com/in/Miafetta",
-		},
-		{
-			name: "Mail",
-			icon: "ic:baseline-mail",
-			url: "mailto:2943812220@qq.com",
 		},
 	],
 };

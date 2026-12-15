@@ -25,7 +25,7 @@ export async function prepareIndexNow(before) {
             selected.add(new URL("archive/", site).href);
         }
         for (const file of changed) {
-            const spec = /^src\/content\/spec\/(about|resume)\.md$/.exec(file);
+            const spec = /^src\/content\/spec\/(about|me)\.md$/.exec(file);
             if (spec) selected.add(new URL(`${spec[1]}/`, site).href);
         }
     }

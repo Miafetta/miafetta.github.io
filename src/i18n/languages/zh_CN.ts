@@ -5,7 +5,7 @@ export const zh_CN: Translation = {
 	[Key.home]: "主页",
 	[Key.about]: "关于本站",
 	[Key.archive]: "归档",
-	[Key.resume]: "关于我",
+	[Key.me]: "关于我",
 	[Key.search]: "搜索",
 
 	[Key.tags]: "标签",
@@ -41,7 +41,7 @@ export const zh_CN: Translation = {
 	[Key.menu]: "菜单",
 	[Key.navMenu]: "导航菜单",
 	[Key.backToTop]: "回到顶部",
-	[Key.goToResumePage]: "前往简历页面",
+	[Key.goToMePage]: "前往关于我页面",
 	[Key.visitImageSource]: "访问图片来源",
 	[Key.bannerImageAlt]: "博客横幅图片：{credit}",
 	[Key.profileImageAlt]: "作者头像：{name}",

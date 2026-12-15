@@ -5,7 +5,7 @@ export const tr: Translation = {
 	[Key.home]: "Anasayfa",
 	[Key.about]: "Site Hakkında",
 	[Key.archive]: "Arşiv",
-	[Key.resume]: "Hakkımda",
+	[Key.me]: "Hakkımda",
 	[Key.search]: "Ara",
 
 	[Key.tags]: "Taglar",
@@ -41,7 +41,7 @@ export const tr: Translation = {
 	[Key.menu]: "Menu",
 	[Key.navMenu]: "Gezinme Menusu",
 	[Key.backToTop]: "Yukariya Don",
-	[Key.goToResumePage]: "Ozgecmis Sayfasina Git",
+	[Key.goToMePage]: "Hakkımda Sayfasına Git",
 	[Key.visitImageSource]: "Gorsel kaynagini ac",
 	[Key.bannerImageAlt]: "Blog banner gorseli: {credit}",
 	[Key.profileImageAlt]: "Yazarin profil gorseli: {name}",

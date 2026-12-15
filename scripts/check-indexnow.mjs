@@ -41,14 +41,15 @@ try {
     await post("Untouched");
     await put("src/content/posts/Untouched/media/cover.png", "old image");
     await put("src/content/spec/about.md", "About\n");
-    await sitemap(["", "archive/", "about/", "posts/中文--guide/", "posts/removed/", "posts/unpublish/", "posts/old/", "posts/untouched/"]);
+    await put("src/content/spec/me.md", "Me\n");
+    await sitemap(["", "archive/", "about/", "me/", "posts/中文--guide/", "posts/removed/", "posts/unpublish/", "posts/old/", "posts/untouched/"]);
     const before = commit();
 
     const full = prepare();
     assert.equal(full.host, "example.test");
     assert.equal(full.key, key);
     assert.equal(full.keyLocation, url("indexnow-key.txt"));
-    assert.equal(full.urlList.length, 8);
+    assert.equal(full.urlList.length, 9);
     assert.deepEqual(prepare("0".repeat(40)), full);
     assert.deepEqual(prepare(before).urlList, []);
 
@@ -66,9 +67,10 @@ try {
     await post("New");
     await post("Added", "slug: explicit-slug\n");
     await put("src/content/spec/about.md", "Updated about\n");
-    await sitemap(["", "archive/", "about/", "posts/new-custom-slug/", "posts/publish/", "posts/new/", "posts/explicit-slug/", "posts/untouched/"]);
+    await put("src/content/spec/me.md", "Updated me\n");
+    await sitemap(["", "archive/", "about/", "me/", "posts/new-custom-slug/", "posts/publish/", "posts/new/", "posts/explicit-slug/", "posts/untouched/"]);
     const changed = commit();
-    assert.deepEqual(prepare(docs).urlList, ["", "archive/", "about/", "posts/中文--guide/", "posts/new-custom-slug/", "posts/removed/", "posts/publish/", "posts/unpublish/", "posts/old/", "posts/new/", "posts/explicit-slug/"].map(url).sort());
+    assert.deepEqual(prepare(docs).urlList, ["", "archive/", "about/", "me/", "posts/中文--guide/", "posts/new-custom-slug/", "posts/removed/", "posts/publish/", "posts/unpublish/", "posts/old/", "posts/new/", "posts/explicit-slug/"].map(url).sort());
 
     await put("src/content/posts/Untouched/media/cover.png", "new image");
     const imageChanged = commit();

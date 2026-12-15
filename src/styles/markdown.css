@@ -130,6 +130,166 @@
         }
     }
 
+    .me-edu-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        margin: 1.25rem 0 1.5rem;
+    }
+
+    .me-edu-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .me-edu-logo {
+        width: 3.25rem;
+        height: 3.25rem;
+        flex-shrink: 0;
+        border-radius: 9999px;
+        background-color: #ffffff;
+        padding: 2px;
+        object-fit: contain;
+        margin: 0.1rem 0 0;
+        user-select: none;
+        -webkit-user-drag: none;
+    }
+
+    .me-edu-body {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .me-edu-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.25rem 1rem;
+        flex-wrap: wrap;
+    }
+
+    .me-edu-school {
+        font-weight: 700;
+        font-size: 1.05rem;
+        line-height: 1.45;
+        color: var(--tw-prose-headings);
+    }
+
+    .me-edu-period {
+        @apply text-black/50 dark:text-white/50;
+        font-size: 0.9rem;
+        line-height: 1.45;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .me-edu-degree {
+        font-weight: 500;
+        font-size: 0.975rem;
+        line-height: 1.5;
+        margin-top: 0.1rem;
+        color: var(--tw-prose-body);
+    }
+
+    .me-edu-meta {
+        @apply text-black/60 dark:text-white/60;
+        font-size: 0.875rem;
+        line-height: 1.6;
+        margin-top: 0.2rem;
+    }
+
+    details.me-details {
+        margin: 1.25rem 0 1.5rem;
+        background: var(--license-block-bg);
+        border-radius: var(--radius-large);
+        overflow: hidden;
+        transition: background-color 0.15s ease;
+
+        > summary {
+            cursor: pointer;
+            user-select: none;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.9rem 1.25rem;
+            font-weight: 600;
+            font-size: 0.975rem;
+            color: var(--tw-prose-headings);
+            transition: background-color 0.15s ease, color 0.15s ease;
+
+            &::-webkit-details-marker {
+                display: none;
+            }
+
+            &:before {
+                content: "";
+                width: 0.25rem;
+                height: 1rem;
+                border-radius: 9999px;
+                background-color: var(--primary);
+                flex-shrink: 0;
+            }
+
+            &:after {
+                content: "";
+                margin-left: auto;
+                width: 1.25rem;
+                height: 1.25rem;
+                flex-shrink: 0;
+                background-color: var(--primary);
+                mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='currentColor' d='M12.6 12L8.7 8.1q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.6 4.6q.15.15.213.325t.062.375t-.062.375t-.213.325l-4.6 4.6q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7z'/%3E%3C/svg%3E");
+                mask-size: contain;
+                mask-repeat: no-repeat;
+                mask-position: center;
+                transition: transform 0.2s ease;
+            }
+
+            &:hover {
+                background-color: var(--btn-plain-bg-hover);
+                color: var(--primary);
+            }
+
+            &:active {
+                background-color: var(--btn-plain-bg-active);
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--primary);
+                outline-offset: -2px;
+                border-radius: var(--radius-large);
+            }
+        }
+
+        &[open] > summary {
+            border-bottom: 1px dashed var(--line-divider);
+
+            &:after {
+                transform: rotate(90deg);
+            }
+        }
+
+        .table-wrapper {
+            margin: 0;
+            padding: 0.5rem 1.25rem 1rem;
+
+            > table {
+                font-size: 0.9rem;
+                font-variant-numeric: tabular-nums;
+            }
+
+            thead {
+                border-bottom-style: dashed;
+                border-bottom-color: var(--line-color);
+            }
+
+            tbody tr {
+                border-bottom-color: var(--line-divider);
+            }
+        }
+    }
+
     th, td {
         vertical-align: middle;
     }

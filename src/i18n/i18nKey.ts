@@ -2,7 +2,7 @@ enum I18nKey {
 	home = "home",
 	about = "about",
 	archive = "archive",
-	resume = "resume",
+	me = "me",
 	search = "search",
 
 	tags = "tags",
@@ -38,7 +38,7 @@ enum I18nKey {
 	menu = "menu",
 	navMenu = "navMenu",
 	backToTop = "backToTop",
-	goToResumePage = "goToResumePage",
+	goToMePage = "goToMePage",
 	visitImageSource = "visitImageSource",
 	bannerImageAlt = "bannerImageAlt",
 	profileImageAlt = "profileImageAlt",

@@ -15,8 +15,8 @@ export const LinkPresets: { [key in LinkPreset]: NavBarLink } = {
 		name: i18n(I18nKey.archive),
 		url: "/archive/",
 	},
-	[LinkPreset.Resume]: {
-		name: i18n(I18nKey.resume),
-		url: "/resume/",
+	[LinkPreset.Me]: {
+		name: i18n(I18nKey.me),
+		url: "/me/",
 	},
 };

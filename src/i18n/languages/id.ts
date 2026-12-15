@@ -5,7 +5,7 @@ export const id: Translation = {
 	[Key.home]: "Beranda",
 	[Key.about]: "Tentang Situs Ini",
 	[Key.archive]: "Arsip",
-	[Key.resume]: "Tentang Saya",
+	[Key.me]: "Tentang Saya",
 	[Key.search]: "Cari",
 
 	[Key.tags]: "Tag",
@@ -41,7 +41,7 @@ export const id: Translation = {
 	[Key.menu]: "Menu",
 	[Key.navMenu]: "Menu Navigasi",
 	[Key.backToTop]: "Kembali ke Atas",
-	[Key.goToResumePage]: "Buka Halaman Resume",
+	[Key.goToMePage]: "Buka Halaman Tentang Saya",
 	[Key.visitImageSource]: "Kunjungi sumber gambar",
 	[Key.bannerImageAlt]: "Gambar banner blog: {credit}",
 	[Key.profileImageAlt]: "Gambar profil penulis: {name}",
