@@ -122,6 +122,10 @@ html.theme-switching #post-container .license-container {
     @apply text-black/75 dark:text-white/75
 }
 
+@utility text-muted {
+    @apply text-black/60 dark:text-white/60
+}
+
 @utility text-50 {
     @apply text-black/50 dark:text-white/50
 }
