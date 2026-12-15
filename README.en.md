@@ -6,7 +6,7 @@
 
 A personal static blog built with [Astro](https://astro.build), based on [Fuwari](https://github.com/saicaca/fuwari).
 
-[**🖥️ Live Site (GitHub Pages)**](https://blog.miafetta.cafe)
+[**🖥️ Live Site (Cloudflare Pages)**](https://blog.miafetta.cafe)
 
 🌏 README in
 [**中文**](./README.md)
@@ -24,11 +24,11 @@ A personal static blog built with [Astro](https://astro.build), based on [Fuwari
 - [x] Table of contents for posts and the resume page
 - [x] Optional phone status card in the sidebar
 - [x] RSS feed and sitemap
-- [x] GitHub Pages deployment with GitHub Actions
+- [x] Cloudflare Pages deployment with GitHub Actions
 
 ## 🚀 Getting Started
 
-Use Node.js 26.15.0 LTS from `.node-version` and pnpm 12.28.0 from `packageManager`. CI and GitHub Pages builds use the same versions.
+Use Node.js 26.15.0 LTS from `.node-version` and pnpm 12.28.0 from `packageManager`. CI and Cloudflare Pages builds use the same versions.
 
 1. Install dependencies:
    ```sh
@@ -160,15 +160,15 @@ All commands are run from the root of the project, from a terminal:
 
 ## 🚢 Deployment
 
-This site is configured for GitHub Pages:
+GitHub Actions deploys this site to Cloudflare Pages.
 
 - `site`: `https://blog.miafetta.cafe`
 - `base`: `/`
 - Deployment workflow: `.github/workflows/deploy.yml`
 
-Push to the `main` branch to trigger checks and deployment.
+On a push to `main`, GitHub Actions builds and checks the site, then uploads `dist/` to the `miafetta-blog` Cloudflare Pages project with Wrangler. The `cloudflare-pages` environment allows deployments from `main` only and holds the `CF_PAGES_ACCOUNT_ID` and `CF_PAGES_API_TOKEN` secrets. The token needs only Cloudflare Pages edit permission on the target account.
 
-After deployment and the Cloudflare cache purge succeed, the workflow notifies Bing and other participating search engines through [IndexNow](https://www.indexnow.org/). No additional GitHub Secret is needed; `public/indexnow-key.txt` is a publicly served ownership verification file.
+Pages manages its own cache, so deployments skip zone-wide cache purges. After a successful deployment, the workflow notifies Bing and other participating search engines through [IndexNow](https://www.indexnow.org/). No additional GitHub Secret is needed. `public/indexnow-key.txt` is a publicly served ownership verification file.
 
 - The first integration and manual workflow runs submit all public URLs from the sitemap.
 - Later pushes compare `github.event.before` with the current commit. Changes to an article or its local images submit that article, the homepage and archive. Deletions, moves to draft and renames also notify the old URL. Draft content is excluded.

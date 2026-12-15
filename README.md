@@ -6,7 +6,7 @@
 
 基于 [Astro](https://astro.build) 和 [Fuwari](https://github.com/saicaca/fuwari) 修改的个人静态博客。
 
-[**🖥️ 在线预览（GitHub Pages）**](https://blog.miafetta.cafe)
+[**🖥️ 在线预览（Cloudflare Pages）**](https://blog.miafetta.cafe)
 
 🌏 README in
 [**English**](./README.en.md)
@@ -24,11 +24,11 @@
 - [x] 文章页和“关于我”页面的文内目录
 - [x] 可选的侧边栏手机状态卡片
 - [x] RSS feed 和 sitemap
-- [x] 使用 GitHub Actions 部署到 GitHub Pages
+- [x] 使用 GitHub Actions 部署到 Cloudflare Pages
 
 ## 🚀 使用方法
 
-使用 `.node-version` 指定的 Node.js 26.15.0 LTS，以及 `packageManager` 指定的 pnpm 12.28.0。本地、CI 和 GitHub Pages 构建共用这两个版本。
+使用 `.node-version` 指定的 Node.js 26.15.0 LTS，以及 `packageManager` 指定的 pnpm 12.28.0。本地、CI 和 Cloudflare Pages 构建共用这两个版本。
 
 1. 安装依赖：
    ```sh
@@ -160,15 +160,15 @@ numbering: H2 # H1, H2, Roman, Chinese, none
 
 ## 🚢 部署
 
-本站已配置为部署到 GitHub Pages：
+本站通过 GitHub Actions 部署到 Cloudflare Pages。
 
 - `site`: `https://blog.miafetta.cafe`
 - `base`: `/`
 - 部署工作流：`.github/workflows/deploy.yml`
 
-推送到 `main` 分支后会自动触发检查和部署。
+推送到 `main` 分支后，GitHub Actions 构建并检查站点，再通过 Wrangler 将 `dist/` 直接上传至 Cloudflare Pages 项目 `miafetta-blog`。`cloudflare-pages` 环境只允许 `main` 分支部署，使用 `CF_PAGES_ACCOUNT_ID` 和 `CF_PAGES_API_TOKEN` 两个环境机密。令牌仅需目标账户的 Cloudflare Pages 编辑权限。
 
-部署和 Cloudflare 缓存清理成功后，工作流会通过 [IndexNow](https://www.indexnow.org/) 批量通知 Bing 等支持该协议的搜索引擎，无需配置额外的 GitHub Secret。`public/indexnow-key.txt` 是随站点公开发布的所有权验证文件。
+页面缓存由 Pages 管理，部署时无需清空整个域的缓存。部署成功后，工作流会通过 [IndexNow](https://www.indexnow.org/) 批量通知 Bing 等支持该协议的搜索引擎，无需配置额外的 GitHub Secret。`public/indexnow-key.txt` 是随站点公开发布的所有权验证文件。
 
 - 首次接入或手动运行部署工作流时，提交 Sitemap 中的全部公开页面。
 - 后续推送按 `github.event.before` 到当前提交的差异选择 URL：文章正文或同目录图片变更会提交对应文章、首页和归档页；删除、转为草稿或改名时也通知旧 URL。草稿内容不会提交。
