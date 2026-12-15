@@ -4,6 +4,11 @@ import { siteConfig } from "../../config";
 import I18nKey from "../../i18n/i18nKey";
 import { i18n } from "../../i18n/translation";
 
+interface Props {
+	hidden?: boolean;
+}
+
+const { hidden = false } = Astro.props;
 const config = siteConfig.phoneStatus;
 const phoneStatusLocale = siteConfig.lang.replace("_", "-");
 ---
@@ -12,6 +17,7 @@ const phoneStatusLocale = siteConfig.lang.replace("_", "-");
 	config.enable && (
 		<section
 			class="card-base phone-status-card px-4 py-4 onload-animation"
+			hidden={hidden}
 			data-phone-status-card
 			data-api-url={config.apiUrl}
 			data-refresh-interval={String(config.refreshInterval)}
@@ -25,7 +31,7 @@ const phoneStatusLocale = siteConfig.lang.replace("_", "-");
 			data-label-charging={i18n(I18nKey.phoneStatusCharging)}
 			data-label-not-charging={i18n(I18nKey.phoneStatusNotCharging)}
 			data-label-retry-later={i18n(I18nKey.phoneStatusRetryLater)}
-			style="animation-delay: 100ms"
+			style={hidden ? "animation-delay: 100ms; display: none" : "animation-delay: 100ms"}
 		>
 			<div class="flex items-center justify-between gap-3" data-phone-status-header style="margin-bottom: 0">
 				<div class="flex min-w-0 items-center gap-2">
@@ -328,35 +334,53 @@ const phoneStatusLocale = siteConfig.lang.replace("_", "-");
 	};
 
 	const setupPhoneStatusCards = () => {
-		document.querySelectorAll("[data-phone-status-card]").forEach((root) => {
-			if (root.getAttribute("data-phone-status-initialized") === "true") return;
-			root.setAttribute("data-phone-status-initialized", "true");
-
-			const interval = Number(root.getAttribute("data-refresh-interval")) || 60000;
-			loadPhoneStatus(root);
-
-			const timerId = window.setInterval(() => {
-				if (!root.isConnected) {
-					window.clearInterval(timerId);
+		document
+			.querySelectorAll<HTMLElement>("[data-phone-status-card]")
+			.forEach((root) => {
+				if (root.hidden) return;
+				const interval =
+					Number(root.getAttribute("data-refresh-interval")) || 60000;
+				if (root.getAttribute("data-phone-status-initialized") === "true") {
+					if (Date.now() - (lastFetchAt.get(root) ?? 0) >= interval) {
+						loadPhoneStatus(root);
+					}
 					return;
 				}
-				if (document.hidden) return;
+				root.setAttribute("data-phone-status-initialized", "true");
+
 				loadPhoneStatus(root);
-			}, interval);
 
-			const handleVisibilityChange = () => {
-				if (!root.isConnected) {
-					document.removeEventListener("visibilitychange", handleVisibilityChange);
-					window.clearInterval(timerId);
-					return;
-				}
-				if (!document.hidden && Date.now() - (lastFetchAt.get(root) ?? 0) >= interval) {
+				const timerId = window.setInterval(() => {
+					if (!root.isConnected) {
+						window.clearInterval(timerId);
+						return;
+					}
+					if (document.hidden || root.hidden) return;
 					loadPhoneStatus(root);
-				}
-			};
-			document.addEventListener("visibilitychange", handleVisibilityChange);
-		});
+				}, interval);
+
+				const handleVisibilityChange = () => {
+					if (!root.isConnected) {
+						document.removeEventListener(
+							"visibilitychange",
+							handleVisibilityChange,
+						);
+						window.clearInterval(timerId);
+						return;
+					}
+					if (
+						!document.hidden &&
+						!root.hidden &&
+						Date.now() - (lastFetchAt.get(root) ?? 0) >= interval
+					) {
+						loadPhoneStatus(root);
+					}
+				};
+				document.addEventListener("visibilitychange", handleVisibilityChange);
+			});
 	};
+
+	window.addEventListener("phone-status:sync", setupPhoneStatusCards);
 
 	if (document.readyState === "loading") {
 		document.addEventListener("DOMContentLoaded", setupPhoneStatusCards, {

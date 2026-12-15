@@ -179,7 +179,24 @@ function syncNavbarSiteTitleTag() {
 	current.replaceWith(replacement);
 }
 
+function syncPageSidebarState() {
+	const meta = document.getElementById("sidebar-current-meta");
+	if (!meta) return;
+
+	const showPhoneStatus =
+		meta.getAttribute("data-show-phone-status") !== "false";
+	const card = document.querySelector<HTMLElement>("[data-phone-status-card]");
+	if (card) {
+		card.hidden = !showPhoneStatus;
+		card.style.display = showPhoneStatus ? "" : "none";
+		if (showPhoneStatus) {
+			window.dispatchEvent(new Event("phone-status:sync"));
+		}
+	}
+}
+
 document.addEventListener("astro:after-swap", syncNavbarSiteTitleTag);
+document.addEventListener("astro:after-swap", syncPageSidebarState);
 
 let swupHooksRegistered = false;
 
@@ -195,7 +212,10 @@ function setupSwup() {
 		scrollFunction();
 	});
 
-	window.swup.hooks.on("content:replace", initKatexScrollbars);
+	window.swup.hooks.on("content:replace", () => {
+		initKatexScrollbars();
+		syncPageSidebarState();
+	});
 	window.swup.hooks.on("visit:start", () => {
 		// Keep enough document height for Swup's scroll restoration.
 		document.getElementById("page-height-extend")?.classList.remove("hidden");

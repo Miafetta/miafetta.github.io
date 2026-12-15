@@ -26,6 +26,7 @@ interface Props {
 	headings?: MarkdownHeading[];
 	numbering?: string;
 	showToc?: boolean;
+	showPhoneStatus?: boolean;
 	currentCategory?: string | null;
 	currentTags?: string[];
 	hasMath?: boolean;
@@ -45,6 +46,7 @@ const {
 	headings = [],
 	numbering,
 	showToc = false,
+	showPhoneStatus = true,
 	currentCategory,
 	currentTags,
 	hasMath = false,
@@ -112,6 +114,7 @@ const mainPanelTop = siteConfig.banner.enable
                 headings={headings}
                 numbering={numbering}
                 showToc={showToc}
+                showPhoneStatus={showPhoneStatus}
                 currentCategory={currentCategory}
                 currentTags={currentTags}
             ></SideBar>
