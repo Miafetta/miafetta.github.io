@@ -7,6 +7,9 @@ export const zh_CN: Translation = {
 	[Key.archive]: "归档",
 	[Key.me]: "关于我",
 	[Key.search]: "搜索",
+	[Key.searching]: "正在搜索…",
+	[Key.noSearchResults]: "没有找到相关文章，试试其他关键词。",
+	[Key.searchError]: "搜索暂时不可用，请刷新页面后重试。",
 
 	[Key.tags]: "标签",
 	[Key.categories]: "分类",

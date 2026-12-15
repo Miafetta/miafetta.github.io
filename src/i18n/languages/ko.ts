@@ -7,6 +7,10 @@ export const ko: Translation = {
 	[Key.archive]: "아카이브",
 	[Key.me]: "내 소개",
 	[Key.search]: "검색",
+	[Key.searching]: "검색 중…",
+	[Key.noSearchResults]: "일치하는 글이 없습니다. 다른 검색어를 입력해 보세요.",
+	[Key.searchError]:
+		"검색할 수 없습니다. 페이지를 새로고침한 후 다시 시도해 주세요.",
 
 	[Key.tags]: "태그",
 	[Key.categories]: "카테고리",

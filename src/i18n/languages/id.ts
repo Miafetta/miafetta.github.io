@@ -7,6 +7,10 @@ export const id: Translation = {
 	[Key.archive]: "Arsip",
 	[Key.me]: "Tentang Saya",
 	[Key.search]: "Cari",
+	[Key.searching]: "Mencari…",
+	[Key.noSearchResults]: "Artikel tidak ditemukan. Coba kata kunci lain.",
+	[Key.searchError]:
+		"Pencarian tidak tersedia. Muat ulang halaman dan coba lagi.",
 
 	[Key.tags]: "Tag",
 	[Key.categories]: "Kategori",

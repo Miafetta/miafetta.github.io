@@ -37,11 +37,6 @@ setClickOutsideToClose("display-setting", [
 	"display-settings-switch",
 ]);
 setClickOutsideToClose("nav-menu-panel", ["nav-menu-panel", "nav-menu-switch"]);
-setClickOutsideToClose("search-panel", [
-	"search-panel",
-	"search-bar",
-	"search-switch",
-]);
 
 function loadTheme() {
 	const theme = getStoredTheme();

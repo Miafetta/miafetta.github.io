@@ -51,6 +51,9 @@ let links: NavBarLink[] = navBarConfig.links.map(
             <Search
                 client:idle
                 searchLabel={i18n(I18nKey.search)}
+                searchingLabel={i18n(I18nKey.searching)}
+                noResultsLabel={i18n(I18nKey.noSearchResults)}
+                searchErrorLabel={i18n(I18nKey.searchError)}
                 pagefindScriptUrl={url("/pagefind/pagefind.js")}
                 homeUrl={url("/")}
             ></Search>

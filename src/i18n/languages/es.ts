@@ -7,6 +7,10 @@ export const es: Translation = {
 	[Key.archive]: "Archivo",
 	[Key.me]: "Sobre mí",
 	[Key.search]: "Buscar",
+	[Key.searching]: "Buscando…",
+	[Key.noSearchResults]: "No hay resultados. Prueba con otra palabra clave.",
+	[Key.searchError]:
+		"La búsqueda no está disponible. Recarga la página e inténtalo de nuevo.",
 
 	[Key.tags]: "Etiquetas",
 	[Key.categories]: "Categorías",

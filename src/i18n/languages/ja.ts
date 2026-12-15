@@ -7,6 +7,10 @@ export const ja: Translation = {
 	[Key.archive]: "Archive",
 	[Key.me]: "私について",
 	[Key.search]: "検索",
+	[Key.searching]: "検索中…",
+	[Key.noSearchResults]:
+		"記事が見つかりません。別のキーワードをお試しください。",
+	[Key.searchError]: "検索できません。ページを再読み込みしてお試しください。",
 
 	[Key.tags]: "タグ",
 	[Key.categories]: "カテゴリ",

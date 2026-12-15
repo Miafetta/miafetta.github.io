@@ -7,6 +7,11 @@ export const tr: Translation = {
 	[Key.archive]: "Arşiv",
 	[Key.me]: "Hakkımda",
 	[Key.search]: "Ara",
+	[Key.searching]: "Aranıyor…",
+	[Key.noSearchResults]:
+		"Eşleşen yazı bulunamadı. Başka bir anahtar kelime deneyin.",
+	[Key.searchError]:
+		"Arama şu anda kullanılamıyor. Sayfayı yenileyip tekrar deneyin.",
 
 	[Key.tags]: "Taglar",
 	[Key.categories]: "Katagoriler",

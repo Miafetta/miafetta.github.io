@@ -1,10 +1,13 @@
 <script lang="ts">
 import InlineIcon from "@components/misc/InlineIcon.svelte";
-import { onDestroy } from "svelte";
+import { onDestroy, tick } from "svelte";
 import type { SearchResult } from "@/global";
 
 interface Props {
 	searchLabel: string;
+	searchingLabel: string;
+	noResultsLabel: string;
+	searchErrorLabel: string;
 	pagefindScriptUrl: string;
 	homeUrl: string;
 }
@@ -12,10 +15,18 @@ interface Props {
 const MAX_RESULTS = 10;
 const DEBOUNCE_MS = 150;
 
-let { searchLabel, pagefindScriptUrl, homeUrl }: Props = $props();
+let {
+	searchLabel,
+	searchingLabel,
+	noResultsLabel,
+	searchErrorLabel,
+	pagefindScriptUrl,
+	homeUrl,
+}: Props = $props();
 
-let keywordDesktop = $state("");
-let keywordMobile = $state("");
+let keyword = $state("");
+let panelOpen = $state(false);
+let message = $state("");
 let result = $state<SearchResult[]>([]);
 let latestSearch = 0;
 let debounceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -62,106 +73,105 @@ const ensurePagefind = (): Promise<typeof window.pagefind | null> => {
 	return pagefindPromise;
 };
 
-const togglePanel = () => {
-	const panel = document.getElementById("search-panel");
-	const willOpen = panel?.classList.contains("float-panel-closed");
-	panel?.classList.toggle("float-panel-closed");
-	if (willOpen) {
-		void ensurePagefind();
-	}
-};
-
-const closePanel = () => {
-	document.getElementById("search-panel")?.classList.add("float-panel-closed");
-	if (debounceTimer) {
-		clearTimeout(debounceTimer);
-		debounceTimer = undefined;
-	}
+const cancelSearch = () => {
+	clearTimeout(debounceTimer);
 	latestSearch++;
 };
 
-const setPanelVisibility = (show: boolean, isDesktop: boolean): void => {
-	const panel = document.getElementById("search-panel");
-	if (!panel || !isDesktop) return;
+const closePanel = () => {
+	panelOpen = false;
+	cancelSearch();
+};
 
-	if (show) {
-		panel.classList.remove("float-panel-closed");
-	} else {
-		panel.classList.add("float-panel-closed");
+const dismissOutside = (event: Event) => {
+	// WebKit may focus the body between pressing and releasing a result link.
+	if (event.type === "focusin" && event.target === document.body) return;
+	if (
+		panelOpen &&
+		event.target instanceof Element &&
+		!event.target.closest("#search-panel, #search-bar, #search-switch")
+	) {
+		closePanel();
 	}
 };
 
-const executeSearch = async (
-	keyword: string,
-	isDesktop: boolean,
-): Promise<void> => {
-	const searchId = ++latestSearch;
-	const trimmed = keyword.trim();
-	if (!trimmed) {
-		result = [];
-		setPanelVisibility(false, isDesktop);
-		return;
+const handleKeydown = (event: KeyboardEvent) => {
+	if (event.key === "Escape" && panelOpen) {
+		if (
+			document.getElementById("search-panel")?.contains(document.activeElement)
+		) {
+			const trigger = document.querySelector<HTMLElement>("#search-switch");
+			if (trigger?.offsetWidth) trigger.focus();
+			else
+				document.querySelector<HTMLInputElement>("#search-bar input")?.focus();
+		}
+		closePanel();
 	}
+};
 
+const executeSearch = async (query: string, searchId: number) => {
 	try {
-		let searchResults: SearchResult[] = [];
-
 		if (import.meta.env.DEV) {
-			searchResults = getFakeResults();
-		} else {
-			const pagefind = await ensurePagefind();
-			if (searchId !== latestSearch) return;
-			if (pagefind) {
-				const response = await pagefind.search(trimmed);
-				searchResults = await Promise.all(
-					response.results.slice(0, MAX_RESULTS).map((item) => item.data()),
-				);
-			}
+			result = getFakeResults();
+			message = "";
+			return;
 		}
 
+		const pagefind = await ensurePagefind();
 		if (searchId !== latestSearch) return;
-		result = searchResults;
-		setPanelVisibility(result.length > 0, isDesktop);
+		if (!pagefind) {
+			message = searchErrorLabel;
+			return;
+		}
+		const response = await pagefind.search(query);
+		if (searchId !== latestSearch) return;
+		const matches = await Promise.all(
+			response.results.slice(0, MAX_RESULTS).map((item) => item.data()),
+		);
+		if (searchId !== latestSearch) return;
+		result = matches;
+		message = matches.length ? "" : noResultsLabel;
 	} catch (error) {
 		if (searchId !== latestSearch) return;
+		message = searchErrorLabel;
 		console.error("Search error:", error);
 	}
 };
 
 const scheduleSearch = (
-	keyword: string,
+	value: string,
 	isDesktop: boolean,
 	immediate = false,
 ): void => {
-	if (debounceTimer) {
-		clearTimeout(debounceTimer);
-		debounceTimer = undefined;
-	}
+	cancelSearch();
+	const query = value.trim();
+	result = [];
+	message = query ? searchingLabel : "";
+	panelOpen = !isDesktop || Boolean(query);
+	if (!query) return;
 
-	if (!keyword.trim()) {
-		latestSearch++;
-		result = [];
-		setPanelVisibility(false, isDesktop);
-		return;
-	}
-
+	const searchId = latestSearch;
 	if (immediate) {
-		void executeSearch(keyword, isDesktop);
-		return;
+		void executeSearch(query, searchId);
+	} else {
+		debounceTimer = setTimeout(
+			() => executeSearch(query, searchId),
+			DEBOUNCE_MS,
+		);
 	}
-
-	debounceTimer = setTimeout(() => {
-		debounceTimer = undefined;
-		void executeSearch(keyword, isDesktop);
-	}, DEBOUNCE_MS);
 };
 
-onDestroy(() => {
-	if (debounceTimer) {
-		clearTimeout(debounceTimer);
-	}
-});
+const togglePanel = async () => {
+	if (panelOpen) return closePanel();
+	scheduleSearch(keyword, false, true);
+	await tick();
+	document.querySelector<HTMLInputElement>("#search-bar-inside input")?.focus();
+};
+
+onDestroy(cancelSearch);
 </script>
+
+<svelte:document onclick={dismissOutside} onfocusin={dismissOutside} onkeydown={handleKeydown} />
 
 <!-- search bar for desktop view -->
 <div id="search-bar" class="hidden lg:flex transition-all items-center h-11 mr-2 rounded-lg
@@ -169,8 +179,8 @@ onDestroy(() => {
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
 ">
     <InlineIcon icon="material-symbols:search" class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/30 dark:text-white/30" />
-    <input placeholder={searchLabel} bind:value={keywordDesktop}
-           onfocus={() => { void ensurePagefind(); scheduleSearch(keywordDesktop, true, true); }}
+    <input aria-label={searchLabel} aria-controls="search-panel" placeholder={searchLabel} bind:value={keyword}
+           onfocus={() => { void ensurePagefind(); scheduleSearch(keyword, true, true); }}
            oninput={(event) => scheduleSearch(event.currentTarget.value, true)}
            class="transition-all pl-10 pr-3 text-sm bg-transparent outline-0
          h-full w-36 active:w-48 focus:w-48 xl:w-40 xl:active:w-60 xl:focus:w-60 text-black/50 dark:text-white/50"
@@ -178,13 +188,13 @@ onDestroy(() => {
 </div>
 
 <!-- toggle btn for phone/tablet view -->
-<button onclick={togglePanel} aria-label={searchLabel} id="search-switch"
+<button onclick={togglePanel} aria-label={searchLabel} aria-controls="search-panel" aria-expanded={panelOpen} id="search-switch"
         class="btn-plain scale-animation lg:!hidden rounded-lg w-11 h-11 active:scale-90">
     <InlineIcon icon="material-symbols:search" class="text-[1.25rem]" />
 </button>
 
 <!-- search panel -->
-<div id="search-panel" class="float-panel float-panel-closed search-panel absolute md:w-[30rem]
+<div id="search-panel" inert={!panelOpen} class:float-panel-closed={!panelOpen} class="float-panel search-panel absolute md:w-[30rem]
 top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
 
     <!-- search bar inside panel for phone/tablet -->
@@ -193,7 +203,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
   ">
         <InlineIcon icon="material-symbols:search" class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/30 dark:text-white/30" />
-        <input placeholder={searchLabel} bind:value={keywordMobile}
+        <input aria-label={searchLabel} placeholder={searchLabel} bind:value={keyword}
                onfocus={() => { void ensurePagefind(); }}
                oninput={(event) => scheduleSearch(event.currentTarget.value, false)}
                class="pl-10 pr-3 absolute inset-0 w-full text-sm bg-transparent outline-0
@@ -202,6 +212,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
     </div>
 
     <!-- search results -->
+    <div role="status" class="text-sm text-muted empty:hidden px-3 py-3">{message}</div>
     {#each result as item (item.url)}
         <a href={item.url} onclick={closePanel}
            class="transition first-of-type:mt-2 lg:first-of-type:mt-0 group block

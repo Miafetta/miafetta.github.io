@@ -7,6 +7,9 @@ export const th: Translation = {
 	[Key.archive]: "คลัง",
 	[Key.me]: "เกี่ยวกับฉัน",
 	[Key.search]: "ค้นหา",
+	[Key.searching]: "กำลังค้นหา…",
+	[Key.noSearchResults]: "ไม่พบบทความที่ตรงกัน ลองใช้คำค้นหาอื่น",
+	[Key.searchError]: "ไม่สามารถค้นหาได้ในขณะนี้ โปรดโหลดหน้าเว็บใหม่แล้วลองอีกครั้ง",
 
 	[Key.tags]: "ป้ายกำกับ",
 	[Key.categories]: "หมวดหมู่",

@@ -7,6 +7,11 @@ export const vi: Translation = {
 	[Key.archive]: "Kho bài",
 	[Key.me]: "Về tôi",
 	[Key.search]: "Tìm kiếm",
+	[Key.searching]: "Đang tìm…",
+	[Key.noSearchResults]:
+		"Không tìm thấy bài viết phù hợp. Hãy thử từ khóa khác.",
+	[Key.searchError]:
+		"Tạm thời không thể tìm kiếm. Vui lòng tải lại trang và thử lại.",
 
 	[Key.tags]: "Thẻ",
 	[Key.categories]: "Danh mục",
