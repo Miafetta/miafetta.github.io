@@ -55,12 +55,6 @@ const {
 	modifiedTime,
 	articleTags = [],
 } = Astro.props;
-const hasArticleSidebar =
-	currentCategory !== undefined || currentTags !== undefined;
-const hasSidebarToc =
-	siteConfig.toc.enable &&
-	(hasArticleSidebar || showToc) &&
-	headings.length > 0;
 const hasBannerCredit =
 	siteConfig.banner.enable && siteConfig.banner.credit.enable;
 const hasBannerLink = !!siteConfig.banner.credit.url;
@@ -139,5 +133,4 @@ const mainPanelTop = siteConfig.banner.enable
     </div>
 </div>
 
-{!hasSidebarToc && <div id="toc"></div>}
 </Layout>

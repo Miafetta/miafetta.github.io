@@ -42,6 +42,8 @@ for (const page of pages) {
     targets.set(expectedCanonical, new Set(
         [...html.matchAll(/\sid="([^"]+)"/g)].map(match => decodeHtmlEntities(match[1])),
     ));
+    const tocCount = (html.match(/\sid="toc"/g) ?? []).length;
+    assert.equal(tocCount, html.includes("<table-of-contents") ? 1 : 0, `Unexpected TOC container on ${page.label}`);
 
     if (page.segments[0] === "posts") {
         const cover = html.match(/<div[^>]*id="post-cover"[^>]*>[\s\S]*?<img[^>]*src="([^"]+)"/);
