@@ -2,6 +2,7 @@ import { type CollectionEntry, getCollection } from "astro:content";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { getCategoryUrl } from "@utils/url-utils.ts";
+import { formatDateToYYYYMMDD } from "./date-utils";
 
 // Retrieve posts and sort them by publication date (with deterministic tie-breaking)
 async function getRawSortedPosts() {
@@ -39,7 +40,7 @@ export type PostForList = {
 		title: string;
 		tags: string[];
 		category: string | null;
-		published: Date;
+		published: string;
 	};
 };
 
@@ -52,7 +53,7 @@ export async function getSortedPostsList(): Promise<PostForList[]> {
 			title: post.data.title,
 			tags: post.data.tags,
 			category: post.data.category,
-			published: post.data.published,
+			published: formatDateToYYYYMMDD(post.data.published),
 		},
 	}));
 }

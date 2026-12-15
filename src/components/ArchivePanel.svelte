@@ -1,15 +1,6 @@
 <script lang="ts">
+import type { PostForList as Post } from "@utils/content-utils";
 import { onMount } from "svelte";
-
-interface Post {
-	slug: string;
-	data: {
-		title: string;
-		tags: string[];
-		category?: string | null;
-		published: Date | string;
-	};
-}
 
 interface Props {
 	tags?: string[];
@@ -38,17 +29,6 @@ let {
 let selectedTags = $state<string[] | null>(null);
 let selectedCategories = $state<string[] | null>(null);
 let uncategorized = $state<string | null>(null);
-
-function toDate(date: Date | string) {
-	return date instanceof Date ? date : new Date(date);
-}
-
-function formatDate(date: Date | string) {
-	const normalizedDate = toDate(date);
-	const month = (normalizedDate.getMonth() + 1).toString().padStart(2, "0");
-	const day = normalizedDate.getDate().toString().padStart(2, "0");
-	return `${month}-${day}`;
-}
 
 function formatTag(tagList: string[]) {
 	return tagList.map((t) => `#${t}`).join(" ");
@@ -87,7 +67,7 @@ function buildGroups(
 
 	const grouped = filteredPosts.reduce(
 		(acc, post) => {
-			const year = toDate(post.data.published).getFullYear();
+			const year = post.data.published.slice(0, 4);
 			if (!acc[year]) {
 				acc[year] = [];
 			}
@@ -124,7 +104,7 @@ onMount(() => {
     {#each groups as group (group.year)}
         <div>
             <div class="flex flex-row w-full items-center h-[3.75rem]">
-                <h2 class="w-[15%] md:w-[10%] transition text-2xl font-bold text-right text-75">
+                <h2 class="w-[15%] min-w-16 md:w-[10%] transition text-2xl font-bold text-right text-75">
                     {group.year}
                 </h2>
                 <div class="w-[15%] md:w-[10%]">
@@ -133,7 +113,7 @@ onMount(() => {
                   -outline-offset-[2px] z-50 outline-3"
                     ></div>
                 </div>
-                <div class="w-[70%] md:w-[80%] transition text-left text-50">
+                <div class="flex-1 transition text-left text-muted">
                     {group.posts.length} {group.posts.length === 1 ? labels.postCount : labels.postsCount}
                 </div>
             </div>
@@ -146,9 +126,9 @@ onMount(() => {
                 >
                     <div class="flex flex-row justify-start items-center h-full">
                         <!-- date -->
-                        <div class="w-[15%] md:w-[10%] transition text-sm text-right text-50">
-                            {formatDate(post.data.published)}
-                        </div>
+                        <time datetime={post.data.published} class="w-[15%] min-w-16 md:w-[10%] transition text-sm text-right text-muted">
+                            {post.data.published.slice(5)}
+                        </time>
 
                         <!-- dot and line -->
                         <div class="w-[15%] md:w-[10%] relative dash-line h-full flex items-center">
@@ -164,9 +144,9 @@ onMount(() => {
 
                         <!-- post title -->
                         <div
-                                class="w-[70%] md:max-w-[65%] md:w-[65%] text-left font-bold
+                                class="min-w-0 flex-1 text-left font-bold
                      group-hover:translate-x-1 transition-all group-hover:text-[var(--primary)]
-                     text-75 pr-8 whitespace-nowrap overflow-ellipsis overflow-hidden"
+                     text-75 pr-2 md:pr-8 whitespace-nowrap overflow-ellipsis overflow-hidden"
                         >
                             {post.data.title}
                         </div>
@@ -174,7 +154,7 @@ onMount(() => {
                         <!-- tag list -->
                         <div
                                 class="hidden md:block md:w-[15%] text-left text-sm transition
-                     whitespace-nowrap overflow-ellipsis overflow-hidden text-30"
+                     whitespace-nowrap overflow-ellipsis overflow-hidden text-muted"
                         >
                             {formatTag(post.data.tags)}
                         </div>
