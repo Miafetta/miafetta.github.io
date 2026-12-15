@@ -47,6 +47,10 @@
     code {
         @apply font-mono bg-[var(--inline-code-bg)] text-[var(--inline-code-color)] px-1 py-0.5 rounded-md overflow-hidden;
 
+        &:not(pre code) {
+            overflow-wrap: anywhere;
+        }
+
         &:before {
             content:none;
         }
