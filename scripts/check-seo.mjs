@@ -25,6 +25,7 @@ for (const path of ["/favicon.ico", "/favicon/favicon-192x192.png"]) {
 const titles = new Map();
 const descriptions = new Map();
 const canonicalUrls = new Set();
+const targets = new Map();
 const warnings = [];
 
 const pages = await collectPages(dist);
@@ -38,6 +39,9 @@ for (const page of pages) {
         : "/";
     const expectedCanonical = new URL(encodedPath, site).href;
     checkPageMetadata(html, page.label, expectedCanonical);
+    targets.set(expectedCanonical, new Set(
+        [...html.matchAll(/\sid="([^"]+)"/g)].map(match => decodeHtmlEntities(match[1])),
+    ));
 
     if (page.segments[0] === "posts") {
         const cover = html.match(/<div[^>]*id="post-cover"[^>]*>[\s\S]*?<img[^>]*src="([^"]+)"/);
@@ -153,6 +157,19 @@ async function checkRss() {
     assert.equal(itemLinks.length, postPages.length, "RSS item count must match published posts");
     for (const link of itemLinks) {
         assert.ok(canonicalUrls.has(link), `RSS item link not in canonical URLs: ${link}`);
+    }
+    for (const [, content] of rss.matchAll(/<content:encoded>([\s\S]*?)<\/content:encoded>/g)) {
+        const html = decodeHtmlEntities(content);
+        for (const [tag] of html.matchAll(/<a\b[^>]*>/gi)) {
+            const href = getAttr(tag, "href");
+            if (!href?.includes("#")) continue;
+            assert.ok(URL.canParse(href), `RSS fragment link needs an absolute URL: ${href}`);
+            const target = new URL(href);
+            if (target.origin !== site.origin || !target.hash) continue;
+            const id = decodeURIComponent(target.hash.slice(1));
+            const canonical = new URL(target.pathname, site).href;
+            assert.ok(targets.get(canonical)?.has(id), `Missing RSS link target: ${href}`);
+        }
     }
 }
 

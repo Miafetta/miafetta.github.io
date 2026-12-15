@@ -58,7 +58,7 @@ function normalizeMarkdownForRss(markdown: string): string {
 async function resolveRelativeAssetUrl(
 	rawSrc: string,
 	basePath: string,
-	site: URL,
+	postUrl: URL,
 ): Promise<string> {
 	const src = rawSrc.trim();
 	if (
@@ -66,13 +66,12 @@ async function resolveRelativeAssetUrl(
 		src.startsWith("http://") ||
 		src.startsWith("https://") ||
 		src.startsWith("data:") ||
-		src.startsWith("mailto:") ||
-		src.startsWith("#")
+		src.startsWith("mailto:")
 	) {
 		return src;
 	}
-	if (src.startsWith("/")) {
-		return new URL(src, site).href;
+	if (src.startsWith("/") || src.startsWith("#")) {
+		return new URL(src, postUrl).href;
 	}
 
 	let decoded = src;
@@ -89,16 +88,16 @@ async function resolveRelativeAssetUrl(
 	if (loader) {
 		const image = await loader();
 		const optimized = await getImage({ src: image });
-		return new URL(optimized.src, site).href;
+		return new URL(optimized.src, postUrl).href;
 	}
 
-	return new URL(src, site).href;
+	return new URL(src, postUrl).href;
 }
 
 async function rewriteHtmlUrls(
 	html: string,
 	basePath: string,
-	site: URL,
+	postUrl: URL,
 ): Promise<string> {
 	const matches = Array.from(
 		html.matchAll(/(<(?:img|a)\b[^>]*?\b(?:src|href)=["'])([^"']+)(["'])/gi),
@@ -112,7 +111,7 @@ async function rewriteHtmlUrls(
 		const index = match.index ?? 0;
 		const [fullMatch, prefix, rawValue, suffix] = match;
 		result += html.slice(lastIndex, index);
-		const resolved = await resolveRelativeAssetUrl(rawValue, basePath, site);
+		const resolved = await resolveRelativeAssetUrl(rawValue, basePath, postUrl);
 		result += `${prefix}${resolved}${suffix}`;
 		lastIndex = index + fullMatch.length;
 	}
@@ -142,10 +141,11 @@ export async function GET(context: APIContext) {
 				stripInvalidXmlChars(content),
 			);
 			const renderedHtml = parser.render(cleanedContent);
+			const link = url(`/posts/${post.id}/`);
 			const rewrittenHtml = await rewriteHtmlUrls(
 				renderedHtml,
 				getPostContentBasePath(post),
-				site,
+				new URL(link, site),
 			);
 			const { remarkPluginFrontmatter } = await render(post);
 			const description =
@@ -161,7 +161,7 @@ export async function GET(context: APIContext) {
 				title: post.data.title,
 				pubDate: post.data.published,
 				description,
-				link: url(`/posts/${post.id}/`),
+				link,
 				...(categories.length > 0 ? { categories } : {}),
 				content: sanitizeHtml(rewrittenHtml, {
 					allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img"]),
