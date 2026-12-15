@@ -1,7 +1,7 @@
 import PhotoSwipeLightbox from "photoswipe/lightbox";
 import photoswipeCssUrl from "photoswipe/style.css?url";
 
-const GALLERY_SELECTOR = ".custom-md img, #post-cover img";
+const GALLERY_SELECTOR = ".custom-md img:not([data-no-zoom]), #post-cover img";
 
 let lightbox: PhotoSwipeLightbox | null = null;
 let pswpPromise: Promise<typeof import("photoswipe")> | null = null;

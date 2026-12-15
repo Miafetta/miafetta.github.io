@@ -178,7 +178,7 @@ html.theme-switching #post-container .license-container {
     }
 }
 
-.custom-md img, #post-cover img {
+.custom-md img:not([data-no-zoom]), #post-cover img {
     @apply cursor-zoom-in
 }
 
@@ -202,7 +202,7 @@ html.theme-switching #post-container .license-container {
     will-change: opacity;
 }
 
-.custom-md img {
+.custom-md img:not([data-no-zoom]) {
     display: block;
     margin: 1.5rem auto;
     max-width: 100%;

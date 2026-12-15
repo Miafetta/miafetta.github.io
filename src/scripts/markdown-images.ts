@@ -117,7 +117,12 @@ function createMetrics(): LayoutMetrics {
 }
 
 function resizeSingleImage(img: HTMLImageElement) {
-	if (!img.isConnected || img.closest("table")) return;
+	if (
+		!img.isConnected ||
+		img.closest("table") ||
+		img.hasAttribute("data-no-zoom")
+	)
+		return;
 	if (!img.complete || !img.naturalWidth || !img.naturalHeight) return;
 	applyImageStyle(img, computeImageStyle(img, createMetrics()));
 }
@@ -134,7 +139,7 @@ function layoutMarkdownImages() {
 	}> = [];
 
 	images.forEach((img) => {
-		if (img.closest("table")) return;
+		if (img.closest("table") || img.hasAttribute("data-no-zoom")) return;
 		if (!img.complete || !img.naturalWidth || !img.naturalHeight) {
 			if (!pendingLoadListeners.has(img)) {
 				pendingLoadListeners.add(img);

@@ -4,11 +4,13 @@ import { normalizeHeadingNumbering } from "../../plugins/rehype-heading-numberin
 interface Props {
 	class: string;
 	numbering?: string;
+	lang?: string;
 }
 const className = Astro.props.class;
 const numbering = normalizeHeadingNumbering(Astro.props.numbering, "none");
+const lang = Astro.props.lang;
 ---
-<div data-pagefind-body data-heading-numbering={numbering} class={`prose dark:prose-invert prose-base !max-w-none custom-md ${className}`}>
+<div data-pagefind-body data-heading-numbering={numbering} lang={lang} class={`prose dark:prose-invert prose-base !max-w-none custom-md ${className}`}>
     <!--<div class="prose dark:prose-invert max-w-none custom-md">-->
     <!--<div class="max-w-none custom-md">-->
     <slot/>
