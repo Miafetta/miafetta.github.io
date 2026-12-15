@@ -21,6 +21,7 @@ interface Props {
 const seq: LIGHT_DARK_MODE[] = [LIGHT_MODE, DARK_MODE, AUTO_MODE];
 let { labels }: Props = $props();
 let mode: LIGHT_DARK_MODE = $state(AUTO_MODE);
+let panelOpen = $state(false);
 
 onMount(() => {
 	mode = getStoredTheme();
@@ -54,20 +55,19 @@ function toggleScheme() {
 	switchScheme(seq[(i + 1) % seq.length]);
 }
 
-function showPanel() {
-	const panel = document.querySelector("#light-dark-panel");
-	panel?.classList.remove("float-panel-closed");
-}
-
-function hidePanel() {
-	const panel = document.querySelector("#light-dark-panel");
-	panel?.classList.add("float-panel-closed");
+function handleKeydown(event: KeyboardEvent) {
+	if (event.key === "Escape" && panelOpen) {
+		panelOpen = false;
+		document.getElementById("scheme-switch")?.focus();
+	}
 }
 </script>
 
+<svelte:document onkeydown={handleKeydown} />
+
 <!-- z-50 make the panel higher than other float panels -->
-<div class="relative z-50" role="menu" tabindex="-1" onmouseleave={hidePanel}>
-    <button aria-label={labels.lightDarkMode} role="menuitem" class="relative btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="scheme-switch" onclick={toggleScheme} onmouseenter={showPanel}>
+<div class="relative z-50" role="group" onmouseleave={() => (panelOpen = false)}>
+    <button aria-label={labels.lightDarkMode} aria-controls="light-dark-panel" aria-expanded={panelOpen} class="relative btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="scheme-switch" onclick={toggleScheme} onmouseenter={() => (panelOpen = window.matchMedia("(min-width: 64rem)").matches)}>
         <div class="absolute" class:opacity-0={mode !== LIGHT_MODE}>
             <InlineIcon icon="material-symbols:wb-sunny-outline-rounded" class="text-[1.25rem]" />
         </div>
@@ -79,7 +79,7 @@ function hidePanel() {
         </div>
     </button>
 
-    <div id="light-dark-panel" class="hidden lg:block absolute transition float-panel-closed top-11 -right-2 pt-5" >
+    <div id="light-dark-panel" inert={!panelOpen} class:float-panel-closed={!panelOpen} class="hidden lg:block absolute transition top-11 -right-2 pt-5">
         <div class="card-base float-panel p-2">
             <button class="flex transition whitespace-nowrap items-center !justify-start w-full btn-plain scale-animation rounded-lg h-9 px-3 font-medium active:scale-95 mb-0.5"
                     class:current-theme-btn={mode === LIGHT_MODE}

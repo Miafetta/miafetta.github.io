@@ -48,7 +48,7 @@ const displayHue = $derived(mounted ? hue : initialHue);
 const isDefaultHue = $derived(mounted ? hue === defaultHue : true);
 </script>
 
-<div id="display-setting" class="float-panel float-panel-closed absolute transition-all w-80 max-w-[calc(100vw-2rem)] right-4 px-4 py-4">
+<div id="display-setting" inert class="float-panel float-panel-closed absolute transition-all w-80 max-w-[calc(100vw-2rem)] right-4 px-4 py-4">
     <div class="flex flex-row gap-2 mb-3 items-center justify-between">
         <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3
             before:w-1 before:h-4 before:rounded-md before:bg-[var(--primary)]
@@ -56,7 +56,7 @@ const isDefaultHue = $derived(mounted ? hue === defaultHue : true);
         >
             {labels.themeColor}
             <button aria-label={labels.resetToDefault} class="btn-regular w-7 h-7 rounded-md  active:scale-90 will-change-transform"
-                    class:opacity-0={isDefaultHue} class:pointer-events-none={isDefaultHue} onclick={resetHue}>
+                    disabled={isDefaultHue} class:opacity-0={isDefaultHue} class:pointer-events-none={isDefaultHue} onclick={resetHue}>
                 <div class="text-[var(--btn-content)]">
                     <InlineIcon icon="fa6-solid:arrow-rotate-left" class="text-[0.875rem]" />
                 </div>
