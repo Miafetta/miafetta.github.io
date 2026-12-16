@@ -17,7 +17,7 @@
             }
         }
 
-        &:hover {
+        &:hover, &:focus-within {
             .anchor {
                 @apply opacity-100!;
             }

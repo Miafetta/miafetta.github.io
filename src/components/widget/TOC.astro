@@ -54,7 +54,9 @@ const getTocHeadingText = (heading: MarkdownHeading) =>
 ---
 <table-of-contents class:list={[className, "group relative block"]}>
     {headings.filter((heading) => heading.depth < minDepth + maxLevel).map((heading) =>
-            <a href={`#${heading.slug}`} class="px-2 flex gap-2 relative transition w-full min-h-9 rounded-xl
+            <a href={`#${heading.slug}`} data-no-swup data-level={heading.depth - minDepth}
+                data-number={headingLabels.get(heading.slug)}
+                class="px-2 flex gap-2 relative transition w-full min-h-9 rounded-xl
         hover:bg-[var(--toc-btn-hover)] active:bg-[var(--toc-btn-active)] py-2
     ">
                 <div class:list={["transition w-5 h-5 shrink-0 rounded-lg text-xs flex items-center justify-center font-bold",
@@ -62,17 +64,18 @@ const getTocHeadingText = (heading: MarkdownHeading) =>
                         "bg-[var(--toc-badge-bg)] text-[var(--btn-content)]": heading.depth == minDepth,
                         "ml-4": heading.depth == minDepth + 1,
                         "ml-8": heading.depth == minDepth + 2,
+                        "ml-12": heading.depth >= minDepth + 3,
                     }
                 ]}
                 >
                     {!hasHeadingNumbering && heading.depth == minDepth && heading1Count++}
                     {hasHeadingNumbering && heading.depth <= minDepth + 1 && <div class="transition w-2 h-2 rounded-[0.1875rem] bg-[var(--toc-badge-bg)]"></div>}
                     {!hasHeadingNumbering && heading.depth == minDepth + 1 && <div class="transition w-2 h-2 rounded-[0.1875rem] bg-[var(--toc-badge-bg)]"></div>}
-                    {heading.depth == minDepth + 2 && <div class="transition w-1.5 h-1.5 rounded-sm bg-black/5 dark:bg-white/10"></div>}
+                    {heading.depth >= minDepth + 2 && <div class="transition w-1.5 h-1.5 rounded-sm bg-black/5 dark:bg-white/10"></div>}
                 </div>
                 <div class:list={["transition text-sm", {
                     "text-50": heading.depth == minDepth || heading.depth == minDepth + 1,
-                    "text-30": heading.depth == minDepth + 2,
+                    "text-30": heading.depth >= minDepth + 2,
                 }]}>{getTocHeadingText(heading)}</div>
             </a>
     )}
@@ -222,8 +225,13 @@ class TableOfContents extends HTMLElement {
             const heading = this.headings[idx];
             this.anchorNavTarget = heading;
             event.preventDefault();
+            // Preserve the previous position even when reduced motion makes scrolling instant.
+            if (window.location.hash !== anchor.hash) {
+                const state = window.history.state;
+                window.history.pushState(state && { ...state, url: anchor.href }, "", anchor.hash);
+            }
+            document.dispatchEvent(new Event("toc:navigate"));
             heading.scrollIntoView({ behavior: "auto", block: "start" });
-            window.history.pushState(null, "", anchor.hash);
         } else {
             this.anchorNavTarget = null;
         }

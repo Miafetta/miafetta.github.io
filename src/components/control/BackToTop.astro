@@ -4,81 +4,228 @@ import I18nKey from "../../i18n/i18nKey";
 import { i18n } from "../../i18n/translation";
 ---
 
-<!-- There can't be a filter on parent element, or it will break `fixed` -->
-<div class="back-to-top-wrapper">
-    <div id="back-to-top-btn" class="back-to-top-btn hide flex items-center rounded-2xl overflow-hidden transition" onclick="backToTop()">
-        <button aria-label={i18n(I18nKey.backToTop)} class="btn-card h-[3.15rem] w-[3.15rem] md:h-14 md:w-14 min-[1380px]:h-[3.75rem] min-[1380px]:w-[3.75rem]">
-            <Icon name="material-symbols:keyboard-arrow-up-rounded" class="mx-auto"></Icon>
-        </button>
-    </div>
+<div class="reading-controls">
+    <button id="back-to-top-btn" type="button" inert aria-label={i18n(I18nKey.backToTop)}
+        class="btn-card rounded-2xl h-[3.15rem] w-[3.15rem] md:h-14 md:w-14 min-[1380px]:h-[3.75rem] min-[1380px]:w-[3.75rem]">
+        <Icon name="material-symbols:keyboard-arrow-up-rounded" />
+    </button>
+    <button id="mobile-toc-trigger" type="button" hidden aria-controls="mobile-toc" aria-haspopup="dialog"
+        aria-expanded="false" aria-label={i18n(I18nKey.toc)}
+        class="btn-card rounded-2xl h-[3.15rem] w-[3.15rem] md:h-14 md:w-14">
+        <Icon name="material-symbols:format-list-bulleted-rounded" />
+    </button>
 </div>
+<dialog id="mobile-toc" aria-labelledby="mobile-toc-title" class="text-90">
+    <div class="toc-sheet">
+        <div class="toc-handle">
+            <div class="flex items-center justify-between pl-4 pr-2">
+                <h2 id="mobile-toc-title" class="flex items-center gap-3 font-bold text-lg before:w-1 before:h-4 before:rounded-md before:bg-[var(--primary)]">{i18n(I18nKey.toc)}</h2>
+                <button type="button" aria-label={i18n(I18nKey.close)} class="btn-plain w-11 h-11 rounded-xl text-2xl">
+                    <Icon name="material-symbols:close-rounded" />
+                </button>
+            </div>
+        </div>
+        <nav aria-labelledby="mobile-toc-title" class="px-3"></nav>
+    </div>
+</dialog>
 
 <style>
-.back-to-top-wrapper {
-	position: absolute;
-	width: 0;
-	height: 0;
+.reading-controls {
+	position: fixed;
+	z-index: 40;
+	right: max(1rem, env(safe-area-inset-right));
+	bottom: calc(1.5rem + env(safe-area-inset-bottom));
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.85rem;
 	pointer-events: none;
+	transition: opacity 160ms ease-out;
 }
 
-.back-to-top-btn {
+.reading-controls > button {
 	color: var(--primary);
 	font-size: 1.75rem;
-	font-weight: bold;
 	border: none;
-	position: fixed;
-	right: 1rem;
-	bottom: 1.5rem;
-	z-index: 40;
-	opacity: 1;
 	cursor: pointer;
-	transform: translateY(0);
 	pointer-events: auto;
 	box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.16), 0 4px 10px -6px rgb(0 0 0 / 0.12);
+	transition: opacity 160ms ease-out, transform 200ms ease-out, background-color 150ms;
 }
 
-:global(.dark) .back-to-top-btn {
+:global(.dark) .reading-controls > button {
 	box-shadow: 0 10px 28px -5px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 
-.back-to-top-btn i {
-	font-size: 1.75rem;
+.reading-controls > button:active {
+	transform: scale(0.91);
 }
 
-.back-to-top-btn.hide {
-	transform: translateY(0.5rem) scale(0.9);
+#back-to-top-btn[inert] {
+	transform: translateY(0.65rem) scale(0.85);
 	opacity: 0;
 	pointer-events: none;
 }
 
-.back-to-top-btn:active {
-	transform: scale(0.9);
+:global(html.is-changing) .reading-controls,
+.reading-controls:has(+ #mobile-toc[open]) {
+	opacity: 0;
+}
+
+:global(html[data-restoring]) .reading-controls {
+	opacity: 0;
+	transition: none;
+}
+
+:global(html:is(.is-changing, [data-restoring])) .reading-controls > button {
+	pointer-events: none;
+	transition: none;
+}
+
+#mobile-toc-trigger[hidden] {
+	display: none;
 }
 
 @media (min-width: 768px) {
-	.back-to-top-btn {
-		right: 1.25rem;
-		bottom: 2rem;
-		font-size: 2rem;
+	.reading-controls {
+		right: max(1.25rem, env(safe-area-inset-right));
+		bottom: calc(2rem + env(safe-area-inset-bottom));
+		gap: 1rem;
 	}
+	.reading-controls > button { font-size: 2rem; }
 }
-
+@media (min-width: 1024px) {
+	#mobile-toc-trigger { display: none; }
+}
 @media (min-width: 1380px) {
-	.back-to-top-btn {
+	.reading-controls {
 		right: calc((100vw - var(--page-width)) / 2 - 4.75rem);
 		bottom: 10rem;
+	}
+	.reading-controls > #back-to-top-btn {
 		font-size: 2.25rem;
 		box-shadow: none;
 	}
+}
 
-	:global(.dark) .back-to-top-btn {
-		box-shadow: none;
+:global(html:has(#mobile-toc[open])),
+:global(body:has(#mobile-toc[open])) {
+	overflow: hidden !important;
+}
+#mobile-toc {
+	position: fixed;
+	inset: auto 0 0;
+	margin: 0 auto;
+	padding: 0 0 max(0.75rem, env(safe-area-inset-bottom));
+	width: min(calc(100% - 1.5rem), 36rem);
+	max-width: 100%;
+	overflow: visible;
+	border: none;
+	background: transparent;
+	pointer-events: auto;
+	transform: translateY(100%);
+	transition: transform 210ms cubic-bezier(0.4, 0, 0.8, 0.55);
+}
+#mobile-toc::backdrop {
+	background: transparent;
+}
+#mobile-toc[data-shown] {
+	transform: translateY(var(--drag-y, 0px));
+	transition: transform 310ms cubic-bezier(0.2, 0.86, 0.28, 1);
+}
+#mobile-toc[data-dragging] {
+	transition: none;
+}
+#mobile-toc[data-dragging] .toc-handle { cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) {
+	#mobile-toc[open] {
+		transition-property: none;
 	}
 }
-</style>
 
-<script is:raw is:inline>
-function backToTop() {
-    window.scroll({ top: 0, behavior: 'auto' });
+.toc-sheet {
+	display: flex;
+	flex-direction: column;
+	max-height: min(72dvh, 46rem);
+	border-radius: var(--radius-large);
+	background: var(--card-bg);
+	box-shadow: 0 8px 30px rgb(0 0 0 / 0.14);
+	padding-bottom: 0.75rem;
+	overflow: hidden;
 }
-</script>
+.toc-handle {
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+.toc-handle::before {
+	content: "";
+	display: block;
+	width: 2.75rem;
+	height: 4px;
+	margin: 0.65rem auto 0;
+	border-radius: 4px;
+	background: var(--meta-divider);
+}
+nav {
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scroll-padding-block: 0.5rem;
+	scrollbar-width: thin;
+	scrollbar-color: var(--meta-divider) transparent;
+}
+nav :global(a) {
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 3rem;
+	padding: 0.5rem 0.625rem;
+}
+nav :global(a > :first-child) {
+	width: auto;
+	min-width: 1.75rem;
+	height: 1.75rem;
+	margin: 0;
+	color: var(--btn-content);
+	background: var(--btn-regular-bg);
+	font-size: 0.9rem;
+	font-variant-numeric: tabular-nums;
+}
+nav :global(a > :last-child) {
+	color: inherit;
+	font-size: 1.05rem;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+nav :global(a:not([data-level="0"])) {
+	padding-left: 1.75rem;
+}
+nav :global(a[data-level="2"]) {
+	padding-left: 3rem;
+}
+nav :global(a:is([data-level="3"], [data-level="4"], [data-level="5"])) {
+	padding-left: min(4rem, 14vw);
+}
+nav :global(a:not([data-level="0"]) > :first-child) {
+	background: transparent;
+	color: var(--btn-content);
+	font-size: 0.875rem;
+	font-weight: 500;
+}
+nav :global(a:not([data-level="0"]) > :last-child) {
+	font-size: 1rem;
+	font-weight: 400;
+	opacity: 0.8;
+}
+nav :global(a[aria-current="location"]) {
+	background: var(--btn-regular-bg);
+	color: var(--btn-content);
+}
+nav :global(a[aria-current] > :last-child) {
+	font-weight: 600;
+	opacity: 1;
+}
+nav :global(a[aria-current][data-level="0"] > :first-child) {
+	background: var(--primary);
+	color: var(--card-bg);
+}
+</style>

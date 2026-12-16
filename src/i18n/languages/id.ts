@@ -45,6 +45,8 @@ export const id: Translation = {
 	[Key.menu]: "Menu",
 	[Key.navMenu]: "Menu Navigasi",
 	[Key.copyFailed]: "Gagal menyalin. Pilih dan salin kode secara manual.",
+	[Key.close]: "Tutup",
+	[Key.skipToContent]: "Lewati ke konten",
 	[Key.backToTop]: "Kembali ke Atas",
 	[Key.goToMePage]: "Buka Halaman Tentang Saya",
 	[Key.visitImageSource]: "Kunjungi sumber gambar",

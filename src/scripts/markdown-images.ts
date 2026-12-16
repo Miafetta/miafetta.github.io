@@ -41,8 +41,16 @@ function getMarkdownContentWidth(
 }
 
 function computeImageStyle(img: HTMLImageElement, metrics: LayoutMetrics) {
-	const naturalWidth = img.naturalWidth;
-	const naturalHeight = img.naturalHeight;
+	// Astro supplies intrinsic dimensions even for lazy images. Reserve the
+	// final display size before a deep link scrolls past unloaded screenshots.
+	// Prefer that same pair after load: SVGs with a viewBox can report a
+	// different browser-assigned natural size depending on the engine.
+	const width = Number(img.getAttribute("width"));
+	const height = Number(img.getAttribute("height"));
+	const sized = width > 0 && height > 0;
+	const naturalWidth = sized ? width : img.naturalWidth;
+	const naturalHeight = sized ? height : img.naturalHeight;
+	if (!naturalWidth || !naturalHeight) return null;
 	const aspect = naturalWidth / naturalHeight;
 	const containerWidth = getMarkdownContentWidth(img, metrics.containerWidths);
 	const maxUpscaledWidth = naturalWidth * MAX_UPSCALE;
@@ -95,7 +103,7 @@ function computeImageStyle(img: HTMLImageElement, metrics: LayoutMetrics) {
 
 function applyImageStyle(
 	img: HTMLImageElement,
-	style: ReturnType<typeof computeImageStyle>,
+	style: NonNullable<ReturnType<typeof computeImageStyle>>,
 ) {
 	img.style.width = style.width;
 	img.style.height = style.height;
@@ -123,8 +131,8 @@ function resizeSingleImage(img: HTMLImageElement) {
 		img.hasAttribute("data-no-zoom")
 	)
 		return;
-	if (!img.complete || !img.naturalWidth || !img.naturalHeight) return;
-	applyImageStyle(img, computeImageStyle(img, createMetrics()));
+	const style = computeImageStyle(img, createMetrics());
+	if (style) applyImageStyle(img, style);
 }
 
 function layoutMarkdownImages() {
@@ -135,26 +143,25 @@ function layoutMarkdownImages() {
 	const metrics = createMetrics();
 	const updates: Array<{
 		img: HTMLImageElement;
-		style: ReturnType<typeof computeImageStyle>;
+		style: NonNullable<ReturnType<typeof computeImageStyle>>;
 	}> = [];
 
 	images.forEach((img) => {
 		if (img.closest("table") || img.hasAttribute("data-no-zoom")) return;
-		if (!img.complete || !img.naturalWidth || !img.naturalHeight) {
-			if (!pendingLoadListeners.has(img)) {
-				pendingLoadListeners.add(img);
-				img.addEventListener(
-					"load",
-					() => {
-						pendingLoadListeners.delete(img);
-						resizeSingleImage(img);
-					},
-					{ once: true },
-				);
-			}
-			return;
+		const style = computeImageStyle(img, metrics);
+		if (style) {
+			updates.push({ img, style });
+		} else if (!img.complete && !pendingLoadListeners.has(img)) {
+			pendingLoadListeners.add(img);
+			img.addEventListener(
+				"load",
+				() => {
+					pendingLoadListeners.delete(img);
+					resizeSingleImage(img);
+				},
+				{ once: true },
+			);
 		}
-		updates.push({ img, style: computeImageStyle(img, metrics) });
 	});
 
 	for (const { img, style } of updates) {

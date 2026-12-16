@@ -44,6 +44,8 @@ export const th: Translation = {
 	[Key.menu]: "เมนู",
 	[Key.navMenu]: "เมนูนำทาง",
 	[Key.copyFailed]: "คัดลอกไม่สำเร็จ โปรดเลือกและคัดลอกโค้ดด้วยตัวเอง",
+	[Key.close]: "ปิด",
+	[Key.skipToContent]: "ข้ามไปยังเนื้อหา",
 	[Key.backToTop]: "กลับไปด้านบน",
 	[Key.goToMePage]: "ไปยังหน้าเกี่ยวกับฉัน",
 	[Key.visitImageSource]: "เปิดแหล่งที่มาของรูปภาพ",

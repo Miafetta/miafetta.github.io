@@ -43,7 +43,7 @@ const normalizedCategory =
 const normalizedTags =
 	currentTags?.map((tag) => tag.trim()).filter(Boolean) ?? [];
 ---
-<div id="sidebar" class:list={[className, "w-full"]}>
+<aside id="sidebar" class:list={[className, "w-full"]}>
     <div class="flex flex-col w-full gap-4 mb-4">
         <Profile></Profile>
         <PhoneStatusCard hidden={!showPhoneStatus}></PhoneStatusCard>
@@ -131,4 +131,4 @@ const normalizedTags =
             )}
         </div>
     </div>
-</div>
+</aside>

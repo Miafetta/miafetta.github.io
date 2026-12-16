@@ -230,6 +230,23 @@ const siteLang = lang.replace("_", "-");
 	.navbar-hidden {
 		@apply opacity-0 -translate-y-16
 	}
+	/* Native fragment navigation can position the heading before hashchange. */
+	.custom-md :is(h1, h2, h3, h4, h5, h6) {
+		scroll-margin-top: 5.25rem;
+	}
+	@media (min-width: 768px) {
+		/* Keep the wide navbar within reach after leaving the banner via the TOC. */
+		#top-row:has(> .toc-pinned) {
+			position: fixed !important;
+			inset: 0 0 auto;
+		}
+		#navbar-wrapper.toc-pinned.navbar-hidden {
+			pointer-events: none;
+		}
+		#top-row:has(> .toc-pinned:not(.navbar-hidden)) ~ #main-panel-wrapper #sidebar-sticky {
+			top: calc(5.25rem - var(--banner-height-extend));
+		}
+	}
 	@media (max-width: 767px) {
 		:root {
 			--mobile-banner-height: 75vw;
@@ -253,20 +270,20 @@ const siteLang = lang.replace("_", "-");
 		}
 
 		#top-row {
-			position: fixed;
 			top: 0;
 			left: 0;
 			right: 0;
 			height: 4.5rem !important;
 		}
 
-		#navbar-wrapper {
-			opacity: 1 !important;
-			transform: translateY(0) !important;
+		#navbar-wrapper.navbar-hidden {
+			pointer-events: none;
+			translate: 0 -110%;
 		}
-
-		.custom-md :is(h1, h2, h3, h4, h5, h6) {
-			scroll-margin-top: 5.25rem;
+		#navbar-wrapper:has(:focus-visible, input:focus, [aria-expanded="true"]) {
+			opacity: 1;
+			translate: none;
+			pointer-events: auto;
 		}
 	}
 }

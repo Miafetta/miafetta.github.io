@@ -46,6 +46,8 @@ export const ja: Translation = {
 	[Key.navMenu]: "ナビゲーションメニュー",
 	[Key.copyFailed]:
 		"コピーできませんでした。コードを選択してコピーしてください。",
+	[Key.close]: "閉じる",
+	[Key.skipToContent]: "本文へ移動",
 	[Key.backToTop]: "トップへ戻る",
 	[Key.goToMePage]: "プロフィールページへ移動",
 	[Key.visitImageSource]: "画像の出典を開く",

@@ -35,8 +35,16 @@ const anchor = new Anchor();
 const wrapper = new Element();
 const heading = new Element();
 heading.parentElement = new Element();
-heading.scrollIntoView = options => scrolls.push(options);
+heading.scrollIntoView = options => {
+    assert.equal(history.length, 1, "Save the previous scroll position before moving");
+    scrolls.push(options);
+};
 const document = new Element();
+let navigations = 0;
+document.dispatchEvent = event => {
+    assert.equal(event.type, "toc:navigate");
+    navigations++;
+};
 document.getElementById = id => ({ "toc-inner-wrapper": wrapper, heading })[id] ?? null;
 document.querySelectorAll = () => [anchor];
 // No animationend ever fires: covers disabled, absent, and already-finished animations.
@@ -44,8 +52,8 @@ document.querySelector = () => new Element();
 runInNewContext(ts.transpileModule(script, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
 }).outputText, {
-    HTMLElement: Element, HTMLAnchorElement: Anchor, MouseEvent, document,
-    window: { history: { pushState: (...args) => history.push(args) } },
+    HTMLElement: Element, HTMLAnchorElement: Anchor, MouseEvent, Event, document,
+    window: { location: { hash: "" }, history: { pushState: (...args) => history.push(args) } },
     customElements: { get: () => undefined, define: (_, value) => { Toc = value; } },
     IntersectionObserver: class { observe() {} disconnect() {} },
     requestAnimationFrame: fn => { frames.set(++frameId, fn); return frameId; },
@@ -77,6 +85,7 @@ const modifiedClick = new MouseEvent();
 modifiedClick.ctrlKey = true;
 toc.handleAnchorClick(modifiedClick);
 assert.equal(history.length, 1, "Modified clicks must keep native behavior");
+assert.equal(navigations, 1, "Only a chapter jump should reveal the navbar");
 toc.update();
 toc.update();
 flush();

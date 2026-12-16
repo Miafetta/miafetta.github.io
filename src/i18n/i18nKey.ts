@@ -41,6 +41,8 @@ enum I18nKey {
 	menu = "menu",
 	navMenu = "navMenu",
 	copyFailed = "copyFailed",
+	close = "close",
+	skipToContent = "skipToContent",
 	backToTop = "backToTop",
 	goToMePage = "goToMePage",
 	visitImageSource = "visitImageSource",

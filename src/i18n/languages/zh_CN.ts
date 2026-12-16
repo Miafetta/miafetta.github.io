@@ -44,6 +44,8 @@ export const zh_CN: Translation = {
 	[Key.menu]: "菜单",
 	[Key.navMenu]: "导航菜单",
 	[Key.copyFailed]: "复制失败，请手动选择代码复制。",
+	[Key.close]: "关闭",
+	[Key.skipToContent]: "跳到正文",
 	[Key.backToTop]: "回到顶部",
 	[Key.goToMePage]: "前往关于我页面",
 	[Key.visitImageSource]: "访问图片来源",

@@ -25,6 +25,7 @@ function setupPanel(buttonId: string) {
 		button.focus();
 	});
 	document.addEventListener("astro:before-swap", () => setOpen(false));
+	window.addEventListener("popstate", () => setOpen(false));
 }
 
 setupPanel("display-settings-switch");

@@ -46,6 +46,8 @@ export const tr: Translation = {
 	[Key.menu]: "Menu",
 	[Key.navMenu]: "Gezinme Menusu",
 	[Key.copyFailed]: "Kopyalanamadı. Kodu seçip elle kopyalayın.",
+	[Key.close]: "Kapat",
+	[Key.skipToContent]: "İçeriğe geç",
 	[Key.backToTop]: "Yukariya Don",
 	[Key.goToMePage]: "Hakkımda Sayfasına Git",
 	[Key.visitImageSource]: "Gorsel kaynagini ac",

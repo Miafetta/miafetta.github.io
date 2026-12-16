@@ -22,7 +22,7 @@ const className = Astro.props.class;
         <slot></slot>
     </div>
     {isCollapsed && <div class="expand-btn px-4 -mb-2">
-        <button class="btn-plain rounded-lg w-full h-9">
+        <button aria-controls={id} aria-expanded="false" class="btn-plain rounded-lg w-full h-9">
             <div class="text-[var(--primary)] flex items-center justify-center gap-2 -translate-x-2">
                 <Icon name="material-symbols:more-horiz" class="text-[1.75rem]"></Icon> {i18n(I18nKey.more)}
             </div>
@@ -38,22 +38,39 @@ const className = Astro.props.class;
 
 <script>
     class WidgetLayout extends HTMLElement {
-        private initialized = false;
+        private observer?: ResizeObserver;
 
         connectedCallback() {
-            if (this.initialized || this.dataset.isCollapsed !== "true")
-                return;
+            if (this.dataset.isCollapsed !== "true") return;
+            const wrapper = this.querySelector<HTMLElement>(".collapse-wrapper");
+            const button = this.querySelector<HTMLButtonElement>(".expand-btn button");
+            if (!wrapper || !button) return;
 
-            const id = this.dataset.id;
-            const btn = this.querySelector('.expand-btn');
-            const wrapper = id ? this.querySelector(`#${CSS.escape(id)}`) : null;
-            if (!btn || !wrapper) return;
+            const links = Array.from(wrapper.querySelectorAll("a"));
+            const update = () => {
+                const bottom = wrapper.getBoundingClientRect().bottom;
+                for (const link of links) {
+                    link.inert = link.getBoundingClientRect().bottom > bottom + 1;
+                }
+            };
+            this.observer = new ResizeObserver(update);
+            this.observer.observe(wrapper);
+            for (const link of links) this.observer.observe(link);
 
-            this.initialized = true;
-            btn.addEventListener('click', () => {
-                wrapper.classList.remove('collapsed');
-                btn.classList.add('hidden');
-            });
+            button.onclick = () => {
+                this.observer?.disconnect();
+                const firstHidden = links.find(link => link.inert);
+                for (const link of links) link.inert = false;
+                this.dataset.isCollapsed = "false";
+                wrapper.classList.remove("collapsed");
+                button.setAttribute("aria-expanded", "true");
+                button.parentElement?.classList.add("hidden");
+                firstHidden?.focus({ preventScroll: true });
+            };
+        }
+
+        disconnectedCallback() {
+            this.observer?.disconnect();
         }
     }
 

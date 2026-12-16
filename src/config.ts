@@ -27,7 +27,7 @@ export const siteConfig: SiteConfig = {
 	},
 	toc: {
 		enable: true, // Display the table of contents on the right side of the post
-		depth: 3, // Maximum heading depth to show in the table, from 1 to 3
+		depth: 3, // Number of levels to show from the shallowest heading (1 to 6).
 	},
 	phoneStatus: {
 		enable: true, // Display the phone status in the top left corner

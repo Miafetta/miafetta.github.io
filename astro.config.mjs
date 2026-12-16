@@ -146,14 +146,16 @@ export default defineConfig({
 					rehypeAutolinkHeadings,
 					{
 						behavior: "append",
-						properties: {
+						properties: (heading) => ({
 							className: ["anchor"],
-						},
+							ariaLabelledBy: [heading.properties.id],
+						}),
 						content: {
 							type: "element",
 							tagName: "span",
 							properties: {
 								className: ["anchor-icon"],
+								ariaHidden: true,
 								"data-pagefind-ignore": true,
 							},
 							children: [

@@ -6,9 +6,9 @@ interface Props {
 }
 const { badge, url, label } = Astro.props;
 ---
-<a href={url} aria-label={label}>
-    <button
+<a href={url} aria-label={label}
         class:list={`
+            flex items-center
             w-full
             h-10
             rounded-lg
@@ -26,7 +26,7 @@ const { badge, url, label } = Astro.props;
         `
         }
     >
-        <div class="flex items-center justify-between relative mr-2">
+        <div class="flex w-full min-w-0 items-center justify-between relative mr-2">
             <div class="overflow-hidden text-left whitespace-nowrap overflow-ellipsis  ">
                 <slot></slot>
             </div>
@@ -39,5 +39,4 @@ const { badge, url, label } = Astro.props;
                 </div>
             }
         </div>
-    </button>
 </a>

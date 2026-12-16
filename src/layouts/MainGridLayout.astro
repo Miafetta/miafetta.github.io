@@ -66,10 +66,14 @@ const mainPanelTop = siteConfig.banner.enable
 
 <Layout title={title} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} image={image} canonical={canonical} hasMath={hasMath} noindex={noindex} publishedTime={publishedTime} modifiedTime={modifiedTime} articleTags={articleTags}>
 
+<a href="#swup-container" tabindex="0" data-no-swup
+   class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-[var(--card-bg)] focus:text-90 focus:shadow-lg focus:px-4 focus:py-3">
+    {i18n(I18nKey.skipToContent)}
+</a>
 <!-- Navbar -->
 <slot slot="head" name="head"></slot>
-<div id="top-row" class="z-50 pointer-events-none relative transition-all duration-700 max-w-[var(--page-width)] px-0 md:px-4 mx-auto" class:list={[""]}>
-    <div id="navbar-wrapper" class="pointer-events-auto sticky top-0 transition-all">
+<div id="top-row" class="z-50 pointer-events-none fixed md:relative transition-all duration-700 max-w-[var(--page-width)] px-0 md:px-4 mx-auto">
+    <div id="navbar-wrapper" class="pointer-events-auto sticky top-0 transition-[opacity,translate]">
         <Navbar></Navbar>
     </div>
 </div>
@@ -113,7 +117,7 @@ const mainPanelTop = siteConfig.banner.enable
                 currentTags={currentTags}
             ></SideBar>
 
-            <main id="swup-container" class="transition-swup-fade row-start-1 lg:row-start-1 lg:col-start-2 overflow-hidden">
+            <main id="swup-container" tabindex="-1" class="transition-swup-fade row-start-1 lg:row-start-1 lg:col-start-2 overflow-hidden">
                 <div id="content-wrapper" class="onload-animation">
                     <!-- the overflow-hidden here prevent long text break the layout-->
                     <!-- make id different from windows.swup global property -->

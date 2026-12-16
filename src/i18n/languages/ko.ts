@@ -45,6 +45,8 @@ export const ko: Translation = {
 	[Key.menu]: "메뉴",
 	[Key.navMenu]: "내비게이션 메뉴",
 	[Key.copyFailed]: "복사하지 못했습니다. 코드를 선택하여 직접 복사하세요.",
+	[Key.close]: "닫기",
+	[Key.skipToContent]: "본문 바로가기",
 	[Key.backToTop]: "맨 위로",
 	[Key.goToMePage]: "내 소개 페이지로 이동",
 	[Key.visitImageSource]: "이미지 출처 열기",

@@ -1,0 +1,183 @@
+// One persistent dialog. Copy only the rendered links so numbering and nesting
+// stay in sync with the desktop TOC without a second scroll observer.
+const trigger = document.querySelector<HTMLButtonElement>(
+	"#mobile-toc-trigger",
+);
+const sheet = document.querySelector<HTMLDialogElement>("#mobile-toc");
+if (trigger && sheet) setupContents(trigger, sheet);
+
+function setupContents(button: HTMLButtonElement, dialog: HTMLDialogElement) {
+	const list = dialog.querySelector("nav");
+	const handle = dialog.querySelector<HTMLElement>(".toc-handle");
+	if (!list || !handle) return;
+	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+	let drag: {
+		id: number;
+		y: number;
+		time: number;
+		height: number;
+		offset: number;
+	} | null = null;
+	let session = 0;
+
+	const resetDrag = () => {
+		drag = null;
+		dialog.removeAttribute("data-dragging");
+		dialog.style.removeProperty("--drag-y");
+	};
+
+	const closeNow = () => {
+		session++;
+		resetDrag();
+		dialog.removeAttribute("data-shown");
+		dialog.close();
+		button.setAttribute("aria-expanded", "false");
+		list.replaceChildren();
+	};
+
+	const dismiss = async (target?: HTMLAnchorElement) => {
+		if (!dialog.hasAttribute("data-shown")) return;
+		const current = session;
+		dialog.removeAttribute("data-shown");
+		resetDrag();
+		// Keep the focus trap and page scroll lock through the exit transition.
+		// A page swap or a wider viewport may cancel it and discard the target.
+		if (!reducedMotion.matches) {
+			const animations = dialog.getAnimations();
+			await Promise.allSettled(
+				animations.map((animation) => animation.finished),
+			);
+		}
+		if (session !== current) return;
+		closeNow();
+		if (target?.isConnected) target.click();
+	};
+
+	const desktop = window.matchMedia("(min-width: 1024px)");
+	const sync = () => {
+		button.hidden = desktop.matches || !document.querySelector("#toc a");
+		if (button.hidden && dialog.open) closeNow();
+	};
+	sync();
+	desktop.addEventListener("change", sync);
+	document.addEventListener("astro:after-swap", sync);
+	document.addEventListener("astro:before-swap", closeNow);
+	// Back and Forward between chapters do not replace the page. Dismiss the
+	// old highlight and release the scroll lock for the restored location.
+	window.addEventListener("popstate", () => {
+		if (dialog.open) void dismiss();
+	});
+
+	button.addEventListener("click", () => {
+		if (dialog.open || button.hidden) return;
+		const entries = document.querySelectorAll<HTMLAnchorElement>("#toc a");
+		if (!entries.length) return;
+		const position = window.scrollY;
+		const opened = session;
+		let current = 0;
+		const links = Array.from(entries, (source, index) => {
+			const heading = document.getElementById(
+				decodeURIComponent(source.hash.slice(1)),
+			);
+			if (
+				heading &&
+				heading.getBoundingClientRect().top <= window.innerHeight * 0.25
+			)
+				current = index;
+			const link = source.cloneNode(true) as HTMLAnchorElement;
+			// Use the article's own numbering in the badge, once per row.
+			const number = link.dataset.number;
+			const badge = link.firstElementChild;
+			const title = link.lastElementChild;
+			if (number && badge && title?.textContent.startsWith(number)) {
+				badge.textContent = number.replace(/\.$/, "");
+				title.textContent = title.textContent.slice(number.length).trimStart();
+			}
+			link.addEventListener("click", (event) => {
+				if (
+					event.button ||
+					event.metaKey ||
+					event.ctrlKey ||
+					event.shiftKey ||
+					event.altKey
+				)
+					return;
+				event.preventDefault();
+				// Reuse the desktop link's history and scroll behavior after unlocking.
+				void dismiss(source);
+			});
+			return link;
+		});
+		links[current].setAttribute("aria-current", "location");
+		list.replaceChildren(...links);
+		dialog.showModal();
+		button.setAttribute("aria-expanded", "true");
+		// Measuring the list commits the initial off-screen position before entry.
+		const active = links[current];
+		list.scrollTop =
+			active.offsetTop -
+			list.offsetTop -
+			(list.clientHeight - active.offsetHeight) / 2;
+		dialog.setAttribute("data-shown", "");
+		// A smooth scroll to the top can still have a frame queued after showModal.
+		// Hold the position used for the highlight, unless we already navigated.
+		requestAnimationFrame(() => {
+			if (session === opened) {
+				window.scrollTo({ top: position, behavior: "instant" });
+			}
+		});
+	});
+
+	dialog.addEventListener("cancel", (event) => {
+		event.preventDefault();
+		void dismiss();
+	});
+	dialog.addEventListener("click", (event) => {
+		if (event.target === dialog) void dismiss();
+	});
+	handle
+		.querySelector("button")
+		?.addEventListener("click", () => void dismiss());
+
+	// Track only gestures that start on the handle. The list scrolls natively.
+	handle.addEventListener("pointerdown", (event) => {
+		if (
+			!event.isPrimary ||
+			event.button !== 0 ||
+			!dialog.hasAttribute("data-shown") ||
+			(event.target as Element).closest("button")
+		)
+			return;
+		const bounds = dialog.getBoundingClientRect();
+		drag = {
+			id: event.pointerId,
+			y: event.clientY,
+			time: event.timeStamp,
+			height: bounds.height,
+			offset: Math.max(0, bounds.bottom - window.innerHeight),
+		};
+		handle.setPointerCapture(event.pointerId);
+	});
+	handle.addEventListener("pointermove", (event) => {
+		if (!drag || event.pointerId !== drag.id) return;
+		const distance = event.clientY - drag.y;
+		if (distance <= 0 && !dialog.hasAttribute("data-dragging")) return;
+		const y = Math.max(0, Math.min(drag.height, distance + drag.offset));
+		dialog.setAttribute("data-dragging", "");
+		dialog.style.setProperty("--drag-y", `${y}px`);
+	});
+	handle.addEventListener("pointerup", (event) => {
+		if (!drag || event.pointerId !== drag.id) return;
+		const distance = event.clientY - drag.y;
+		const velocity = distance / Math.max(1, event.timeStamp - drag.time);
+		if (
+			distance >= Math.min(100, drag.height * 0.25) ||
+			(distance > 24 && velocity > 0.6)
+		) {
+			void dismiss();
+		} else {
+			resetDrag();
+		}
+	});
+	handle.addEventListener("lostpointercapture", resetDrag);
+}

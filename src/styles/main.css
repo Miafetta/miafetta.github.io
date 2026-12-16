@@ -2,7 +2,9 @@
 
 /* Use native scrolling so page initialization cannot stall a JS scroll loop. */
 @media (prefers-reduced-motion: no-preference) {
-    html, #toc-inner-wrapper {
+    /* Swup resets the incoming page before it fades in. Never animate it
+       through the outgoing page's scroll position. */
+    html:not(.is-changing, [data-restoring]), #toc-inner-wrapper {
         scroll-behavior: smooth;
     }
 }

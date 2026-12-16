@@ -44,6 +44,8 @@ export const en: Translation = {
 	[Key.menu]: "Menu",
 	[Key.navMenu]: "Navigation Menu",
 	[Key.copyFailed]: "Copy failed. Select the code and copy it manually.",
+	[Key.close]: "Close",
+	[Key.skipToContent]: "Skip to content",
 	[Key.backToTop]: "Back to Top",
 	[Key.goToMePage]: "Go to About Me Page",
 	[Key.visitImageSource]: "Visit image source",

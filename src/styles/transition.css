@@ -40,6 +40,18 @@ html.is-animating .transition-swup-fade {
     animation: 300ms fade-in-up;
     animation-fill-mode: forwards;
 }
+/* Keep the entrance, but let the two article-sized layers go once it ends.
+   Retaining them makes taps expensive on long pages with scrollable tables. */
+@media (hover: none) {
+    :is(#content-wrapper, .custom-md).onload-animation {
+        opacity: 1;
+        animation-fill-mode: backwards;
+    }
+}
+/* Preserve the fade but don't move the target while the browser positions it. */
+:is(#content-wrapper, .custom-md):has(:target) {
+    transform: none !important;
+}
 #navbar {
     animation-delay: 0ms
 }
