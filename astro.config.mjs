@@ -25,7 +25,10 @@ import { rehypeHeadingNumbering } from "./src/plugins/rehype-heading-numbering.t
 import { rehypeWrapTables } from "./src/plugins/rehype-wrap-tables.ts";
 import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
-import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
+import {
+	readingTimeConfig,
+	remarkReadingTime,
+} from "./src/plugins/remark-reading-time.mjs";
 
 // https://astro.build/config
 export default defineConfig({
@@ -113,10 +116,11 @@ export default defineConfig({
 		processor: unified({
 			remarkPlugins: [
 				remarkMath,
-				remarkReadingTime,
 				remarkExcerpt,
 				remarkGithubAdmonitionsToDirectives,
 				remarkDirective,
+				// Include the rates in Astro's content cache key.
+				[remarkReadingTime, readingTimeConfig],
 				remarkSectionize,
 				parseDirectiveNode,
 			],

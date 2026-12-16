@@ -11,7 +11,11 @@ import { siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 
-const parser = new MarkdownIt();
+// Author HTML (download links and captions) goes through the same final
+// sanitizeHtml allowlist as Markdown. Never transform literal code tokens.
+const parser = new MarkdownIt({ html: true });
+parser.renderer.rules.text = (tokens, index) =>
+	parser.utils.escapeHtml(tokens[index].content.replace(/\$\\to\$/g, "→"));
 
 const postImages = import.meta.glob<ImageMetadata>(
 	"../content/posts/**/*.{avif,gif,jpeg,jpg,png,svg,webp}",
@@ -167,6 +171,7 @@ export async function GET(context: APIContext) {
 					allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img"]),
 					allowedAttributes: {
 						...sanitizeHtml.defaults.allowedAttributes,
+						a: ["href", "title", "download"],
 						img: ["src", "alt", "title", "width", "height"],
 					},
 				}),

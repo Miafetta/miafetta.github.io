@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
+import { Parser } from "htmlparser2";
 import sharp from "sharp";
 
 const dist = new URL("../dist/", import.meta.url);
@@ -29,6 +30,7 @@ const titles = new Map();
 const descriptions = new Map();
 const canonicalUrls = new Set();
 const targets = new Map();
+const articleDownloads = new Map();
 const warnings = [];
 
 const pages = await collectPages(dist);
@@ -81,6 +83,7 @@ for (const page of pages) {
     }
 
     if (page.segments[0] === "posts") {
+        articleDownloads.set(expectedCanonical, inspectContent(html, expectedCanonical).downloads);
         const cover = html.match(/<div[^>]*id="post-cover"[^>]*>[\s\S]*?<img[^>]*src="([^"]+)"/);
         const blocks = getJsonLdBlocks(html, page.label);
         assert.equal(blocks.length, 1, `Expected single JSON-LD block: ${page.label}`);
@@ -229,6 +232,32 @@ async function checkSitemaps() {
     assert.deepEqual([...sitemapUrls].sort(), [...canonicalUrls].sort(), "Sitemap URLs must match page canonicals");
 }
 
+// Compare destinations with multiplicity. Ignore markup intentionally shown in examples.
+function inspectContent(html, base) {
+    const downloads = [];
+    const prose = [];
+    const excluded = new Set(["pre", "code", "script", "style"]);
+    let depth = 0;
+    const parser = new Parser({
+        onopentag(tag, attrs) {
+            if (excluded.has(tag)) depth++;
+            if (depth || tag !== "a" || !attrs.href) return;
+            const target = new URL(attrs.href, base);
+            if (target.origin === site.origin && target.pathname.startsWith("/downloads/")) {
+                downloads.push(attrs.href);
+            }
+        },
+        onclosetag(tag) {
+            if (excluded.has(tag)) depth--;
+        },
+        ontext(value) {
+            if (!depth) prose.push(value);
+        },
+    });
+    parser.end(html);
+    return { downloads: downloads.sort(), text: prose.join("") };
+}
+
 async function checkRss() {
     const rss = await readFile(new URL("rss.xml", dist), "utf8");
     const lang = rss.match(/<language>([^<]+)<\/language>/)?.[1];
@@ -238,8 +267,17 @@ async function checkRss() {
     for (const link of itemLinks) {
         assert.ok(canonicalUrls.has(link), `RSS item link not in canonical URLs: ${link}`);
     }
-    for (const [, content] of rss.matchAll(/<content:encoded>([\s\S]*?)<\/content:encoded>/g)) {
+    assert.deepEqual(itemLinks.toSorted(), [...articleDownloads.keys()].sort(), "RSS articles must match posts");
+    for (const [item] of rss.matchAll(/<item>[\s\S]*?<\/item>/g)) {
+        const link = item.match(/<link>([^<]+)<\/link>/)?.[1];
+        const content = item.match(/<content:encoded>([\s\S]*?)<\/content:encoded>/)?.[1];
+        assert.ok(content, `Missing RSS content: ${link}`);
         const html = decodeHtmlEntities(content);
+        const { downloads, text } = inspectContent(html, link);
+        const expected = articleDownloads.get(link).map(href => new URL(href, link).href).sort();
+        assert.deepEqual(downloads, expected, `RSS download links differ from article: ${link}`);
+        assert.doesNotMatch(text, /<(?:a\s+href|p\s+align|\/?em>|br\s*\/?>)|\$\\to\$/i,
+            `Unrendered markup outside a code example: ${link}`);
         for (const [tag] of html.matchAll(/<a\b[^>]*>/gi)) {
             const href = getAttr(tag, "href");
             if (!href?.includes("#")) continue;
