@@ -15,39 +15,3 @@ const lang = Astro.props.lang;
     <!--<div class="max-w-none custom-md">-->
     <slot/>
 </div>
-
-<script>
-document.addEventListener("click", async function (e: MouseEvent) {
-    const target = e.target as Element | null;
-    const copyBtn = target?.closest<HTMLButtonElement>(".copy-btn");
-    if (!copyBtn) return;
-
-    const preEle = copyBtn.closest("pre");
-    const codeEle = preEle?.querySelector("code");
-    const code = Array.from(codeEle?.querySelectorAll(".code:not(summary *)") ?? [])
-        .map(el => el.textContent)
-        .map(t => t === "\n" ? "" : t)
-        .join("\n");
-
-    try {
-        await navigator.clipboard.writeText(code);
-    } catch {
-        return;
-    }
-
-    const timeoutId = copyBtn.getAttribute("data-timeout-id");
-    if (timeoutId) {
-        clearTimeout(Number.parseInt(timeoutId, 10));
-    }
-
-    copyBtn.classList.add("success");
-
-    // 设置新的timeout并保存ID到按钮的自定义属性中
-    const newTimeoutId = setTimeout(() => {
-        copyBtn.classList.remove("success");
-    }, 1000);
-
-    copyBtn.setAttribute("data-timeout-id", newTimeoutId.toString());
-});
-
-</script>

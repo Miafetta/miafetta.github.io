@@ -1,4 +1,9 @@
-import { AUTO_MODE, DARK_MODE, DEFAULT_THEME } from "@constants/constants.ts";
+import {
+	AUTO_MODE,
+	DARK_MODE,
+	DEFAULT_THEME,
+	LIGHT_MODE,
+} from "@constants/constants.ts";
 import { expressiveCodeConfig } from "@/config";
 import { deferOffscreenPostContent } from "@/scripts/theme-defer";
 import type { LIGHT_DARK_MODE } from "@/types/config";
@@ -18,6 +23,22 @@ function disableThemeTransitions(): void {
 	});
 }
 
+function readSetting(key: string) {
+	try {
+		return localStorage.getItem(key);
+	} catch {
+		return null;
+	}
+}
+
+function saveSetting(key: string, value: string) {
+	try {
+		localStorage.setItem(key, value);
+	} catch {
+		// Changes still apply to the current document without persistence.
+	}
+}
+
 export function getDefaultHue(): number {
 	const fallback = "250";
 	const configCarrier = document.getElementById("config-carrier");
@@ -25,13 +46,14 @@ export function getDefaultHue(): number {
 }
 
 export function getHue(): number {
-	const stored = localStorage.getItem("hue");
-	return stored ? Number.parseInt(stored, 10) : getDefaultHue();
+	const stored = readSetting("hue");
+	const hue = Number(stored);
+	return stored && hue >= 0 && hue <= 360 ? hue : getDefaultHue();
 }
 
 export function setHue(hue: number, persist = true): void {
 	if (persist) {
-		localStorage.setItem("hue", String(hue));
+		saveSetting("hue", String(hue));
 	}
 	const r = document.querySelector(":root") as HTMLElement;
 	if (!r) {
@@ -66,10 +88,13 @@ export function applyThemeToDocument(theme: LIGHT_DARK_MODE) {
 }
 
 export function setTheme(theme: LIGHT_DARK_MODE): void {
-	localStorage.setItem("theme", theme);
+	saveSetting("theme", theme);
 	applyThemeToDocument(theme);
 }
 
 export function getStoredTheme(): LIGHT_DARK_MODE {
-	return (localStorage.getItem("theme") as LIGHT_DARK_MODE) || DEFAULT_THEME;
+	const theme = readSetting("theme");
+	return theme === LIGHT_MODE || theme === DARK_MODE || theme === AUTO_MODE
+		? theme
+		: DEFAULT_THEME;
 }

@@ -40,6 +40,7 @@ enum I18nKey {
 	more = "more",
 	menu = "menu",
 	navMenu = "navMenu",
+	copyFailed = "copyFailed",
 	backToTop = "backToTop",
 	goToMePage = "goToMePage",
 	visitImageSource = "visitImageSource",

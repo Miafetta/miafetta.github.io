@@ -45,6 +45,7 @@ export const vi: Translation = {
 	[Key.more]: "Thêm",
 	[Key.menu]: "Menu",
 	[Key.navMenu]: "Menu điều hướng",
+	[Key.copyFailed]: "Không sao chép được. Hãy chọn và sao chép mã thủ công.",
 	[Key.backToTop]: "Lên đầu trang",
 	[Key.goToMePage]: "Đi tới trang hồ sơ",
 	[Key.visitImageSource]: "Mở nguồn hình ảnh",

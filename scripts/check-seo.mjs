@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import { access, readFile, readdir } from "node:fs/promises";
 import { Parser } from "htmlparser2";
 import sharp from "sharp";
 
@@ -22,7 +22,7 @@ assert.ok(
 const banner = home.match(/<div[^>]*id="banner"[^>]*>[\s\S]*?<img[^>]*src="([^"]+)"/);
 const homeImage = getMetaContent(home, "property", "og:image");
 await checkImage(home, banner?.[1] ?? homeImage);
-for (const path of ["/favicon.ico", "/favicon/favicon-192x192.png"]) {
+for (const path of ["/favicon.ico", "/favicon/favicon-16x16.png", "/favicon/favicon-32x32.png", "/favicon/favicon-192x192.png"]) {
     assert.ok(home.includes(`href="${path}"`));
 }
 
@@ -31,6 +31,7 @@ const descriptions = new Map();
 const canonicalUrls = new Set();
 const targets = new Map();
 const articleDownloads = new Map();
+const stylesheets = new Set();
 const warnings = [];
 
 const pages = await collectPages(dist);
@@ -44,6 +45,10 @@ for (const page of pages) {
         : "/";
     const expectedCanonical = new URL(encodedPath, site).href;
     checkPageMetadata(html, page.label, expectedCanonical);
+    for (const href of getLinkHrefs(html, "stylesheet")) {
+        const asset = new URL(href, expectedCanonical);
+        if (asset.origin === site.origin) stylesheets.add(asset.pathname);
+    }
     targets.set(expectedCanonical, new Set(
         [...html.matchAll(/\sid="([^"]+)"/g)].map(match => decodeHtmlEntities(match[1])),
     ));
@@ -109,6 +114,10 @@ for (const page of pages) {
     }
 }
 
+// A cached article can point to a previous Expressive Code stylesheet hash.
+for (const path of stylesheets) {
+    await access(new URL(`.${path}`, dist));
+}
 await checkNotFoundPage();
 await checkSitemaps();
 await checkRss();

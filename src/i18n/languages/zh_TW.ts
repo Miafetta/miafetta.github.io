@@ -43,6 +43,7 @@ export const zh_TW: Translation = {
 	[Key.more]: "更多",
 	[Key.menu]: "選單",
 	[Key.navMenu]: "導覽選單",
+	[Key.copyFailed]: "複製失敗，請手動選取程式碼複製。",
 	[Key.backToTop]: "回到頂部",
 	[Key.goToMePage]: "前往關於我頁面",
 	[Key.visitImageSource]: "造訪圖片來源",

@@ -4,6 +4,8 @@ import katexCssUrl from "katex/dist/katex.css?url";
 import { profileConfig, siteConfig } from "@/config";
 import interLatinWoff2 from "../assets/fonts/inter-100-900-normal-latin.woff2?url";
 import sansUiWoff2 from "../assets/fonts/miafetta-sans-sc-250-900-normal-ui.woff2?url";
+import I18nKey from "../i18n/i18nKey";
+import { i18n } from "../i18n/translation";
 import fallbackFontsCssUrl from "../styles/fonts-fallback.css?url";
 import "../styles/photoswipe.css";
 import "../styles/fonts.css";
@@ -138,8 +140,15 @@ const siteLang = lang.replace("_", "-");
 
 		<!-- Set the theme before the page is rendered to avoid a flash -->
 		<script is:inline define:vars={{DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, BANNER_HEIGHT_EXTEND, PAGE_WIDTH, configHue}}>
-			// Load the theme from local storage
-			const theme = localStorage.getItem('theme') || DEFAULT_THEME;
+			let theme = DEFAULT_THEME;
+			let hue = configHue;
+			try {
+				theme = localStorage.getItem('theme') || DEFAULT_THEME;
+				const stored = localStorage.getItem('hue');
+				if (stored && Number(stored) >= 0 && Number(stored) <= 360) hue = Number(stored);
+			} catch {
+				// Storage may be blocked. Still initialize the theme and banner offset.
+			}
 			switch (theme) {
 				case LIGHT_MODE:
 					document.documentElement.classList.remove('dark');
@@ -148,6 +157,7 @@ const siteLang = lang.replace("_", "-");
 					document.documentElement.classList.add('dark');
 					break
 				case AUTO_MODE:
+				default:
 					if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
 						document.documentElement.classList.add('dark');
 					} else {
@@ -155,8 +165,6 @@ const siteLang = lang.replace("_", "-");
 					}
 			}
 
-			// Load the hue from local storage
-			const hue = localStorage.getItem('hue') || configHue;
 			document.documentElement.style.setProperty('--hue', hue);
 
 			// calculate the --banner-height-extend, which needs to be a multiple of 4 to avoid blurry text
@@ -175,10 +183,13 @@ const siteLang = lang.replace("_", "-");
 		<link rel="alternate" type="application/rss+xml" title={profileConfig.name} href={`${Astro.site}rss.xml`}/>
 
 	</head>
-	<body class=" min-h-screen transition " class:list={[{"enable-banner": enableBanner}]}
+	<!-- Let OverlayScrollbars restore the initial focus after its environment probe. -->
+	<body tabindex="-1" class=" min-h-screen transition " class:list={[{"enable-banner": enableBanner}]}
 		  data-overlayscrollbars-initialize
 	>
 		<ConfigCarrier></ConfigCarrier>
+		<div id="copy-notice" role="status" data-failure={i18n(I18nKey.copyFailed)}
+			class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-4 py-2 rounded-xl shadow-lg bg-[var(--card-bg)] text-90 text-sm empty:hidden"></div>
 		<slot />
 
 		<!-- increase the page height during page transition to prevent the scrolling animation from jumping -->
@@ -192,6 +203,11 @@ const siteLang = lang.replace("_", "-");
 @reference "../styles/tailwind.css";
 
 @layer components {
+	/* Only the root owns these defaults. Descendants inherit runtime changes. */
+	:root {
+		--hue: var(--configHue);
+		--banner-height-extend: 0px;
+	}
 	.enable-banner #banner-wrapper {
 		@apply h-[var(--banner-height-home)] translate-y-[var(--banner-height-extend)]
 	}

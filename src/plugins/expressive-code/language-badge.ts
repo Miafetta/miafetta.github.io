@@ -29,9 +29,10 @@ export function pluginLanguageBadge() {
         @media (hover: none) {
           & [data-language]::before {
             opacity: 1;
-            margin-right: 3rem;
           }
-          & [data-language]:active::before {
+          & [data-language][data-show-copy]::before,
+          & [data-language][data-hold]::before,
+          & [data-language]:has(.copy-btn:focus-visible)::before {
             opacity: 0;
           }
         }
@@ -39,7 +40,7 @@ export function pluginLanguageBadge() {
           & [data-language]::before {
             opacity: 1;
           }
-          &:hover [data-language]::before {
+          &:is(:hover, :focus-within) [data-language]::before {
             opacity: 0;
           }
         }

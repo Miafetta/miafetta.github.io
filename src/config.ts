@@ -35,13 +35,8 @@ export const siteConfig: SiteConfig = {
 		refreshInterval: 60_000, // Refresh interval for fetching phone status in milliseconds. Default is 60 seconds.
 		fallbackTitle: "绝赞摸鱼中......", // Fallback title to display when the API request fails or returns an error
 	},
-	favicon: [
-		{ src: "/favicon.ico", sizes: "16x16 32x32 48x48" },
-		{ src: "/favicon/favicon.svg", sizes: "any" },
-		{ src: "/favicon/favicon-32x32.png", sizes: "32x32" },
-		{ src: "/favicon/favicon-16x16.png", sizes: "16x16" },
-		{ src: "/favicon/favicon-192x192.png", sizes: "192x192" },
-	],
+	// Use the shared multi-size icons. Set explicit entries here for a custom set.
+	favicon: [],
 };
 
 export const navBarConfig: NavBarConfig = {

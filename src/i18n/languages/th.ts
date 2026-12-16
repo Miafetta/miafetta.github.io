@@ -43,6 +43,7 @@ export const th: Translation = {
 	[Key.more]: "ดูเพิ่ม",
 	[Key.menu]: "เมนู",
 	[Key.navMenu]: "เมนูนำทาง",
+	[Key.copyFailed]: "คัดลอกไม่สำเร็จ โปรดเลือกและคัดลอกโค้ดด้วยตัวเอง",
 	[Key.backToTop]: "กลับไปด้านบน",
 	[Key.goToMePage]: "ไปยังหน้าเกี่ยวกับฉัน",
 	[Key.visitImageSource]: "เปิดแหล่งที่มาของรูปภาพ",

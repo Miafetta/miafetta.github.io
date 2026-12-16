@@ -1,3 +1,5 @@
+import "./navbar";
+import "./code-copy";
 import fallbackFontsCssUrl from "../styles/fonts-fallback.css?url";
 import { setupGithubCards } from "./github-cards";
 import { setupPhotoSwipe } from "./lightbox";
@@ -10,21 +12,21 @@ import {
 	MAIN_PANEL_OVERLAPS_BANNER_HEIGHT,
 } from "../constants/constants";
 import {
+	applyThemeToDocument,
 	getHue,
 	getStoredTheme,
 	setHue,
-	setTheme,
 } from "../utils/setting-utils";
 
 const bannerEnabled = !!document.getElementById("banner-wrapper");
 
 function loadTheme() {
 	const theme = getStoredTheme();
-	setTheme(theme);
+	applyThemeToDocument(theme);
 }
 
 function loadHue() {
-	setHue(getHue());
+	setHue(getHue(), false);
 }
 
 let bodyScrollbarInitialized = false;
