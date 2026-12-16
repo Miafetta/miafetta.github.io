@@ -146,6 +146,7 @@ export default defineConfig({
 					rehypeAutolinkHeadings,
 					{
 						behavior: "append",
+						headingProperties: { "data-pagefind-weight": "6" },
 						properties: (heading) => ({
 							className: ["anchor"],
 							ariaLabelledBy: [heading.properties.id],

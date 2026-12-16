@@ -45,6 +45,15 @@ for (const page of pages) {
         : "/";
     const expectedCanonical = new URL(encodedPath, site).href;
     checkPageMetadata(html, page.label, expectedCanonical);
+    for (const [tag] of html.matchAll(/<a\b[^>]*\/archive[^>]*>/gi)) {
+        const href = getAttr(tag, "href");
+        if (!href) continue;
+        const link = new URL(decodeHtmlEntities(href), expectedCanonical);
+        if (link.origin !== site.origin || !/^\/archive\/?$/.test(link.pathname)) continue;
+        for (const key of ["tag", "category", "uncategorized"]) {
+            assert.ok(!link.searchParams.has(key), `Archive filters must use fragments on ${page.label}: ${href}`);
+        }
+    }
     for (const href of getLinkHrefs(html, "stylesheet")) {
         const asset = new URL(href, expectedCanonical);
         if (asset.origin === site.origin) stylesheets.add(asset.pathname);

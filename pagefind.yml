@@ -4,3 +4,7 @@ exclude_selectors:
   - "[data-pagefind-ignore]"
   - ".search-panel"
   - "#search-panel"
+  # Keep repository names searchable without indexing unloaded metadata.
+  - ".card-github .gc-description"
+  - ".card-github .gc-infobar"
+  - ".expressive-code .gutter"

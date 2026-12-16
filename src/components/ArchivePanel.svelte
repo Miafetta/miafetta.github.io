@@ -92,13 +92,63 @@ const groups = $derived(
 	).sort((a, b) => b.year - a.year),
 );
 
-onMount(() => {
-	const params = new URLSearchParams(window.location.search);
-	selectedTags = params.has("tag") ? params.getAll("tag") : [];
-	selectedCategories = params.has("category") ? params.getAll("category") : [];
+function syncFilters() {
+	// A regular fragment such as #swup-container must not clear a legacy filter.
+	const filters = new URLSearchParams(location.hash.slice(1));
+	const params = ["tag", "category", "uncategorized"].some((key) =>
+		filters.has(key),
+	)
+		? filters
+		: new URLSearchParams(location.search);
+	selectedTags = params.getAll("tag");
+	selectedCategories = params.getAll("category");
 	uncategorized = params.get("uncategorized");
+}
+
+onMount(() => {
+	syncFilters();
+
+	// Move keyboard focus without replacing a shareable filter with the skip anchor.
+	const skip = document.querySelector('a[href="#swup-container"]');
+	function skipToContent(event: Event) {
+		const main = document.getElementById("swup-container");
+		if (!main || !location.hash) return;
+		event.preventDefault();
+		main.focus({ preventScroll: true });
+		main.scrollIntoView();
+	}
+	skip?.addEventListener("click", skipToContent);
+
+	// Swup replaces the current history entry for same-page links without
+	// firing hashchange. Give each filter its own entry, including "all posts".
+	let unbind: (() => void) | undefined;
+	function bindSwup() {
+		unbind = window.swup.hooks.before("link:click", ({ from, to, scroll }) => {
+			const hash = to.hash ?? "";
+			if (to.url !== from.url || hash === location.hash) return;
+			history.pushState(history.state, "", to.url + hash);
+			syncFilters();
+			// A shorter results list can cancel an in-flight scroll in WebKit.
+			// Start after Svelte has updated the list and its scroll range.
+			scroll.reset = false;
+			requestAnimationFrame(() => {
+				if (location.hash === hash)
+					window.scrollTo({ top: 0, behavior: "auto" });
+			});
+		});
+	}
+
+	if (window.swup) bindSwup();
+	else document.addEventListener("swup:enable", bindSwup, { once: true });
+	return () => {
+		skip?.removeEventListener("click", skipToContent);
+		document.removeEventListener("swup:enable", bindSwup);
+		unbind?.();
+	};
 });
 </script>
+
+<svelte:window onhashchange={syncFilters} />
 
 <div class="card-base px-8 py-6">
     {#each groups as group (group.year)}

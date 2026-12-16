@@ -96,7 +96,14 @@ const dismissOutside = (event: Event) => {
 };
 
 const handleKeydown = (event: KeyboardEvent) => {
-	if (event.key === "Escape" && panelOpen) {
+	if (!panelOpen || event.isComposing || event.keyCode === 229) return;
+	const target = event.target;
+	if (
+		!(target instanceof HTMLElement) ||
+		!target.closest("#search-bar, #search-panel")
+	)
+		return;
+	if (event.key === "Escape") {
 		if (
 			document.getElementById("search-panel")?.contains(document.activeElement)
 		) {
@@ -106,6 +113,36 @@ const handleKeydown = (event: KeyboardEvent) => {
 				document.querySelector<HTMLInputElement>("#search-bar input")?.focus();
 		}
 		closePanel();
+		return;
+	}
+	if (event.altKey || event.ctrlKey || event.shiftKey || event.metaKey) return;
+	if (!["ArrowUp", "ArrowDown", "Enter"].includes(event.key)) return;
+	const links = Array.from(
+		document.querySelectorAll<HTMLAnchorElement>("#search-panel a[href]"),
+	);
+	if (!links.length) return;
+	const index =
+		target instanceof HTMLAnchorElement ? links.indexOf(target) : -1;
+	if (event.key === "Enter") {
+		// A focused link already handles Enter natively.
+		if (target instanceof HTMLInputElement) {
+			event.preventDefault();
+			links[0].click();
+		}
+		return;
+	}
+	event.preventDefault();
+	if (event.key === "ArrowDown") {
+		links[Math.min(index + 1, links.length - 1)].focus();
+	} else if (index === 0) {
+		const input = Array.from(
+			document.querySelectorAll<HTMLInputElement>(
+				"#search-bar input, #search-bar-inside input",
+			),
+		).find((element) => element.offsetWidth > 0);
+		input?.focus();
+	} else {
+		links[index < 0 ? links.length - 1 : index - 1].focus();
 	}
 };
 
@@ -165,13 +202,16 @@ const togglePanel = async () => {
 	if (panelOpen) return closePanel();
 	scheduleSearch(keyword, false, true);
 	await tick();
-	document.querySelector<HTMLInputElement>("#search-bar-inside input")?.focus();
+	document
+		.querySelector<HTMLInputElement>("#search-bar-inside input")
+		?.focus({ preventScroll: true });
 };
 
 onDestroy(cancelSearch);
 </script>
 
 <svelte:document onclick={dismissOutside} onfocusin={dismissOutside} onkeydown={handleKeydown} />
+<svelte:window onpopstate={closePanel} />
 
 <!-- search bar for desktop view -->
 <div id="search-bar" class="hidden lg:flex transition-all items-center h-11 mr-2 rounded-lg
@@ -180,7 +220,7 @@ onDestroy(cancelSearch);
 ">
     <InlineIcon icon="material-symbols:search" class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/30 dark:text-white/30" />
     <input aria-label={searchLabel} aria-controls="search-panel" placeholder={searchLabel} bind:value={keyword}
-           onfocus={() => { void ensurePagefind(); scheduleSearch(keyword, true, true); }}
+           onfocus={() => { void ensurePagefind(); if (!panelOpen) scheduleSearch(keyword, true, true); }}
            oninput={(event) => scheduleSearch(event.currentTarget.value, true)}
            class="transition-all pl-10 pr-3 text-sm bg-transparent outline-0
          h-full w-36 active:w-48 focus:w-48 xl:w-40 xl:active:w-60 xl:focus:w-60 text-black/50 dark:text-white/50"
@@ -216,7 +256,7 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
     {#each result as item (item.url)}
         <a href={item.url} onclick={closePanel}
            class="transition first-of-type:mt-2 lg:first-of-type:mt-0 group block
-       rounded-xl text-lg px-3 py-2 hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]">
+       rounded-xl text-lg px-3 py-2 hover:bg-[var(--btn-plain-bg-hover)] focus-visible:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]">
             <div class="transition text-90 inline-flex font-bold group-hover:text-[var(--primary)]">
                 {item.meta.title}<InlineIcon icon="fa6-solid:chevron-right" class="transition text-[0.75rem] translate-x-1 my-auto text-[var(--primary)]" />
             </div>

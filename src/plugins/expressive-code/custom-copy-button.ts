@@ -19,6 +19,8 @@ export function pluginCustomCopyButton() {
 				}
 
 				function processCodeBlock(node: Element) {
+					// Keep commands searchable without letting long scripts dominate prose.
+					node.properties["data-pagefind-weight"] = "0.25";
 					const copyButton = {
 						type: "element" as const,
 						tagName: "button",
