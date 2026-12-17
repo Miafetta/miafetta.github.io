@@ -62,6 +62,8 @@ export default defineConfig({
 		}),
 		expressiveCode({
 			emitExternalStylesheet: true,
+			// The frame has a scoped reset in expressive-code.css.
+			useStyleReset: false,
 			themes: [expressiveCodeConfig.theme],
 			plugins: [
 				pluginCollapsibleSections(),

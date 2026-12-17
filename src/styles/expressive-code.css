@@ -1,4 +1,10 @@
 .expressive-code {
+    /* Keep prose styles out of the frame. Resetting every line and token
+       makes the browser's modal dialog restyle expensive on long posts. */
+    :where(pre, figcaption, figcaption *, details, summary) {
+        all: revert;
+    }
+
     pre,
     code,
     .ec-line,
