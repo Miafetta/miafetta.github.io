@@ -26,14 +26,31 @@ function setupContents(button: HTMLButtonElement, dialog: HTMLDialogElement) {
 		dialog.style.removeProperty("--drag-y");
 	};
 
+	// A :has() scroll lock on html can restyle the whole article when
+	// unrelated buttons change aria-expanded. Batch the lock with the dialog.
+	const setExpanded = (open: boolean) => {
+		document.documentElement.toggleAttribute("data-mobile-toc-open", open);
+		button.setAttribute("aria-expanded", String(open));
+	};
+
 	const closeNow = () => {
 		session++;
 		resetDrag();
 		dialog.removeAttribute("data-shown");
+		setExpanded(false);
 		dialog.close();
-		button.setAttribute("aria-expanded", "false");
 		list.replaceChildren();
 	};
+
+	// Native close() and direct changes to open can bypass our dismiss handler.
+	// Read the current state so a queued notification cannot undo a reopen.
+	const syncOpen = () => {
+		const expanded = button.getAttribute("aria-expanded") === "true";
+		if (dialog.open === expanded) return;
+		if (dialog.open) setExpanded(true);
+		else closeNow();
+	};
+	new MutationObserver(syncOpen).observe(dialog, { attributeFilter: ["open"] });
 
 	const dismiss = async (target?: HTMLAnchorElement) => {
 		if (!dialog.hasAttribute("data-shown")) return;
@@ -73,6 +90,7 @@ function setupContents(button: HTMLButtonElement, dialog: HTMLDialogElement) {
 		const entries = document.querySelectorAll<HTMLAnchorElement>("#toc a");
 		if (!entries.length) return;
 		const position = window.scrollY;
+		session++;
 		const opened = session;
 		let current = 0;
 		const links = Array.from(entries, (source, index) => {
@@ -110,8 +128,14 @@ function setupContents(button: HTMLButtonElement, dialog: HTMLDialogElement) {
 		});
 		links[current].setAttribute("aria-current", "location");
 		list.replaceChildren(...links);
-		dialog.showModal();
-		button.setAttribute("aria-expanded", "true");
+		setExpanded(true);
+		try {
+			dialog.showModal();
+		} finally {
+			// Opening can throw or be canceled by beforetoggle.
+			syncOpen();
+		}
+		if (!dialog.open) return;
 		// Measuring the list commits the initial off-screen position before entry.
 		const active = links[current];
 		list.scrollTop =

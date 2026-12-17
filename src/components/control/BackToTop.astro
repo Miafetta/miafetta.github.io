@@ -108,8 +108,8 @@ import { i18n } from "../../i18n/translation";
 	}
 }
 
-:global(html:has(#mobile-toc[open])),
-:global(body:has(#mobile-toc[open])) {
+:global(html[data-mobile-toc-open]),
+:global(html[data-mobile-toc-open] body) {
 	overflow: hidden !important;
 }
 #mobile-toc {
