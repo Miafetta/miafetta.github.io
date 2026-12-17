@@ -7,8 +7,8 @@ const currentYear = new Date().getFullYear();
 ---
 
 <div class="transition border-t border-black/10 dark:border-white/15 my-10 border-dashed mx-8 md:mx-32"></div>
-<div class="transition border-dashed border-[oklch(85%_0.01_var(--hue))] dark:border-white/15 rounded-2xl mb-12 flex flex-col items-center justify-center px-6">
-    <div class="transition text-50 text-sm text-center">
+<div class="transition border-dashed border-[oklch(85%_0.01_var(--hue))] dark:border-white/15 rounded-2xl mb-12 flex flex-col items-center justify-center px-16 md:px-6">
+    <div class="transition text-50 text-sm text-center max-md:text-balance">
         &copy; <span class="copyright-year">{currentYear}</span> {profileConfig.name}. All Rights Reserved. /{" "}
         <a class="transition link text-[var(--primary)] font-medium" target="_blank" rel="noopener noreferrer" href={url('rss.xml')}>RSS</a> /{" "}
         <a class="transition link text-[var(--primary)] font-medium" target="_blank" rel="noopener noreferrer" href={url('sitemap-index.xml')}>Sitemap</a><br>

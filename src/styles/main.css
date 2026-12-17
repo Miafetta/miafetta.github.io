@@ -29,7 +29,14 @@ html.theme-switching #post-container .license-container {
 
 @utility expand-animation {
     @apply relative before:ease-out before:transition active:bg-none hover:before:bg-[var(--btn-plain-bg-hover)] active:before:bg-[var(--btn-plain-bg-active)] z-0
-    before:absolute before:rounded-[inherit] before:inset-0 before:scale-[0.85] hover:before:scale-100 before:-z-10;
+    before:absolute before:rounded-[inherit] before:inset-0 before:-z-10;
+
+    /* A tap can end mid-transition. Keep the full background on touch and hybrid devices. */
+    @media (hover: hover) and (not (any-pointer: coarse)) {
+        /* Tight text links only have room to expand vertically. */
+        &::before { scale: var(--expand-x, 1) 0.85; }
+        &:is(:hover, :active)::before { scale: 1; }
+    }
 }
 
 @utility card-base {
@@ -42,6 +49,12 @@ html.theme-switching #post-container .license-container {
 
 @utility link {
     @apply transition rounded-md p-1 -m-1 expand-animation;
+}
+
+/* A positioned pseudo-element cannot follow individual lines of a wrapped link. */
+@utility link-inline {
+    @apply transition rounded-md p-1 -m-1 box-decoration-clone
+    hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)];
 }
 
 @utility link-lg {
@@ -83,7 +96,7 @@ html.theme-switching #post-container .license-container {
         @apply hover:bg-[var(--btn-plain-bg-hover)] active:bg-[var(--btn-plain-bg-active)]
     }
     &.scale-animation {
-        @apply expand-animation;
+        @apply expand-animation md:before:[--expand-x:0.85];
         &.current-theme-btn {
             @apply before:scale-100 before:opacity-100 before:bg-[var(--btn-plain-bg-hover)] text-[var(--primary)]
         }

@@ -126,21 +126,23 @@ a.card-github {
 	text-decoration-thickness: 0px;
 	text-decoration-line: none;
 
-	&:hover {
-		background-color: var(--btn-regular-bg-hover);
+	@media (hover: hover) {
+		&:hover {
+			background-color: var(--btn-regular-bg-hover);
 
-		.gc-titlebar {
-			color: var(--btn-content);
-		}
+			.gc-titlebar {
+				color: var(--btn-content);
+			}
 
-		.gc-stars,
-		.gc-forks,
-		.gc-license,
-		.gc-description {
-			color: var(--tw-prose-headings);
+			.gc-stars,
+			.gc-forks,
+			.gc-license,
+			.gc-description {
+				color: var(--tw-prose-headings);
 
-			&:before {
-				background-color: var(--tw-prose-headings);
+				&:before {
+					background-color: var(--tw-prose-headings);
+				}
 			}
 		}
 	}

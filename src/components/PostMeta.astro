@@ -63,18 +63,20 @@ const className = Astro.props.class;
     </div>
 
     <!-- tags -->
-    <div class:list={["items-center", {"flex": !hideTagsForMobile, "hidden md:flex": hideTagsForMobile}]}>
-        <div class="meta-icon"
+    <div class:list={["items-center min-w-0", {"flex": !hideTagsForMobile, "hidden md:flex": hideTagsForMobile}]}>
+        <div class="meta-icon shrink-0"
         >
             <Icon name="material-symbols:tag-rounded" class="text-xl"></Icon>
         </div>
-        <div class="flex flex-row flex-nowrap items-center">
+        <div class="flex flex-wrap items-center gap-y-3 min-w-0">
             {(tags && tags.length > 0) && tags.map((tag, i) => (
-                <div class:list={[{"hidden": i == 0}, "mx-1.5 text-[var(--meta-divider)] text-sm"]}>/</div>
-                <a href={getTagUrl(tag)} aria-label={formatI18n(I18nKey.viewTagPosts, {tag: tag.trim()})}
-                   class="link-lg transition text-muted text-sm font-medium hover:text-[var(--primary)] dark:hover:text-[var(--primary)] whitespace-nowrap">
-                    {tag.trim()}
-                </a>
+                <div class="flex items-center min-w-0">
+                    {i > 0 && <div class="mx-1.5 text-[var(--meta-divider)] text-sm">/</div>}
+                    <a href={getTagUrl(tag)} aria-label={formatI18n(I18nKey.viewTagPosts, {tag: tag.trim()})}
+                       class="link-lg transition text-muted text-sm font-medium hover:text-[var(--primary)] dark:hover:text-[var(--primary)] wrap-anywhere">
+                        {tag.trim()}
+                    </a>
+                </div>
             ))}
             {!(tags && tags.length > 0) && <div class="transition text-muted text-sm font-medium">{i18n(I18nKey.noTags)}</div>}
         </div>
