@@ -361,6 +361,150 @@ backToTopBtn?.addEventListener("click", () => {
 	window.scrollTo({ top: 0, behavior: "auto" });
 });
 const navbar = document.getElementById("navbar-wrapper");
+const animatingOverlays = new Set<HTMLElement>();
+let activeTouchId: number | null = null;
+let pausedOverlayAnimations: Animation[] = [];
+let deferredScrollSync = false;
+let releaseOverlayFrame = 0;
+
+for (const overlay of [navbar, backToTopBtn]) {
+	if (!overlay) continue;
+	overlay.addEventListener("transitionrun", (event) => {
+		if (event.target === overlay) animatingOverlays.add(overlay);
+	});
+	const settleOverlay = (event: TransitionEvent) => {
+		if (event.target !== overlay || activeTouchId !== null) return;
+		if (
+			typeof overlay.getAnimations !== "function" ||
+			!overlay
+				.getAnimations()
+				.some((a) => a.playState === "running" || a.playState === "paused")
+		) {
+			animatingOverlays.delete(overlay);
+		}
+	};
+	overlay.addEventListener("transitionend", settleOverlay);
+	overlay.addEventListener("transitioncancel", settleOverlay);
+}
+
+function setNavbarHidden(hidden: boolean) {
+	if (!navbar || navbar.classList.contains("navbar-hidden") === hidden) return;
+	navbar.classList.toggle("navbar-hidden", hidden);
+	animatingOverlays.add(navbar);
+}
+
+function cancelOverlayReleaseFrame() {
+	if (!releaseOverlayFrame) return;
+	cancelAnimationFrame(releaseOverlayFrame);
+	releaseOverlayFrame = 0;
+}
+
+function freezeScrollOverlays() {
+	for (const overlay of Array.from(animatingOverlays)) {
+		if (typeof overlay.getAnimations !== "function") continue;
+		let active = false;
+		for (const animation of overlay.getAnimations()) {
+			if (animation.playState === "running") {
+				// Pin currentTime synchronously so compositor-driven transitions
+				// cannot advance across the touch point while pausing.
+				const time = animation.currentTime;
+				animation.pause();
+				if (time !== null) animation.currentTime = time;
+				if (!pausedOverlayAnimations.includes(animation)) {
+					pausedOverlayAnimations.push(animation);
+				}
+				active = true;
+			} else if (animation.playState === "paused") {
+				active = true;
+			}
+		}
+		if (!active) animatingOverlays.delete(overlay);
+	}
+}
+
+function releaseOverlayHold() {
+	cancelOverlayReleaseFrame();
+	const hadHold =
+		activeTouchId !== null ||
+		pausedOverlayAnimations.length > 0 ||
+		deferredScrollSync;
+	activeTouchId = null;
+	if (!hadHold) return;
+	const animations = pausedOverlayAnimations;
+	pausedOverlayAnimations = [];
+	for (const animation of animations) {
+		if (animation.playState === "paused") animation.play();
+	}
+	if (deferredScrollSync) {
+		deferredScrollSync = false;
+		scrollFunction();
+	}
+}
+
+function scheduleOverlayRelease() {
+	cancelOverlayReleaseFrame();
+	// Wait two frames after lift before releasing a tap that produces no click
+	// (e.g. fling cancellation), since throttled engines can tick one frame
+	// between touchend and the synthesized mouse/click sequence.
+	releaseOverlayFrame = requestAnimationFrame(() => {
+		releaseOverlayFrame = requestAnimationFrame(() => {
+			releaseOverlayFrame = 0;
+			releaseOverlayHold();
+		});
+	});
+}
+
+window.addEventListener(
+	"pointerdown",
+	(event) => {
+		if (event.pointerType !== "touch") return;
+		if (!event.isPrimary) {
+			releaseOverlayHold();
+			return;
+		}
+		cancelOverlayReleaseFrame();
+		activeTouchId = event.pointerId;
+		freezeScrollOverlays();
+	},
+	{ capture: true, passive: true },
+);
+window.addEventListener(
+	"pointerup",
+	(event) => {
+		if (event.pointerId !== activeTouchId) return;
+		scheduleOverlayRelease();
+	},
+	{ capture: true, passive: true },
+);
+window.addEventListener(
+	"pointercancel",
+	(event) => {
+		if (event.pointerId === activeTouchId) releaseOverlayHold();
+	},
+	{ capture: true, passive: true },
+);
+window.addEventListener(
+	"click",
+	() => {
+		if (activeTouchId === null) return;
+		cancelOverlayReleaseFrame();
+		queueMicrotask(releaseOverlayHold);
+	},
+	{ capture: true, passive: true },
+);
+window.addEventListener("touchcancel", releaseOverlayHold, {
+	capture: true,
+	passive: true,
+});
+window.addEventListener("contextmenu", releaseOverlayHold, {
+	capture: true,
+	passive: true,
+});
+window.addEventListener("blur", releaseOverlayHold);
+document.addEventListener("visibilitychange", () => {
+	if (document.hidden) releaseOverlayHold();
+});
+
 let scrollFrame = 0;
 const mobile = window.matchMedia("(max-width: 767px)");
 let lastScrollTop = 0;
@@ -445,7 +589,7 @@ function revealHeadingNavbar(hash: string) {
 	const heading = findHeading(hash);
 	if (!navbar || !heading) return;
 	navbar.classList.add("toc-pinned");
-	navbar.classList.remove("navbar-hidden");
+	setNavbarHidden(false);
 	travel = 0;
 	headingTarget = heading;
 	trackHeadingScroll();
@@ -659,6 +803,7 @@ function initScrollPosition() {
 initScrollPosition();
 document.addEventListener("astro:before-swap", () => {
 	anchor = undefined;
+	releaseOverlayHold();
 	finishHeadingScroll();
 	navbar?.classList.remove("toc-pinned");
 	// History visits skip Swup's transition classes. Let the browser restore
@@ -674,6 +819,10 @@ document.addEventListener("astro:before-swap", () => {
 
 function scrollFunction() {
 	scrollFrame = 0;
+	if (activeTouchId !== null) {
+		deferredScrollSync = true;
+		return;
+	}
 	const scrollTop = Math.max(
 		window.scrollY,
 		document.body.scrollTop,
@@ -693,7 +842,10 @@ function scrollFunction() {
 		// Don't show the outgoing page's arrow above the incoming article's TOC.
 		if (pageTopScroll && window.swup?.visit.done) pageTopScroll = null;
 		const hidden = pageTopScroll !== null || scrollTop <= threshold;
-		if (backToTopBtn.inert !== hidden) backToTopBtn.inert = hidden;
+		if (backToTopBtn.inert !== hidden) {
+			backToTopBtn.inert = hidden;
+			animatingOverlays.add(backToTopBtn);
+		}
 	}
 
 	if (bannerEnabled && toc && !toc.hasAttribute("data-sidebar-toc")) {
@@ -724,10 +876,10 @@ function scrollFunction() {
 				'input:focus, :focus-visible, [aria-expanded="true"]',
 			)
 		) {
-			navbar.classList.remove("navbar-hidden");
+			setNavbarHidden(false);
 			travel = 0;
 		} else if (Math.abs(travel) >= 16) {
-			navbar.classList.toggle("navbar-hidden", travel > 0);
+			setNavbarHidden(travel > 0);
 			navbar.classList.toggle("toc-pinned", false);
 			travel = 0;
 		}
@@ -739,9 +891,10 @@ function scrollFunction() {
 		const threshold =
 			bannerHeight - NAVBAR_HEIGHT - MAIN_PANEL_EXCESS_HEIGHT - 16;
 		if (scrollTop >= threshold) {
-			navbar.classList.add("navbar-hidden");
+			setNavbarHidden(true);
 		} else {
-			navbar.classList.remove("navbar-hidden", "toc-pinned");
+			setNavbarHidden(false);
+			navbar.classList.remove("toc-pinned");
 		}
 	}
 }
@@ -762,10 +915,12 @@ function updateBannerHeightExtend() {
 }
 
 mobile.addEventListener("change", () => {
+	releaseOverlayHold();
 	finishHeadingScroll();
 	lastScrollTop = 0;
 	travel = 0;
-	navbar?.classList.remove("navbar-hidden", "toc-pinned");
+	setNavbarHidden(false);
+	navbar?.classList.remove("toc-pinned");
 	scheduleScroll();
 });
 window.addEventListener("scroll", scheduleScroll, { passive: true });

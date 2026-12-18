@@ -229,7 +229,7 @@ onDestroy(cancelSearch);
 
 <!-- toggle btn for phone/tablet view -->
 <button onclick={togglePanel} aria-label={searchLabel} aria-controls="search-panel" aria-expanded={panelOpen} id="search-switch"
-        class="btn-plain scale-animation lg:!hidden rounded-lg w-11 h-11 active:scale-90">
+        class="btn-plain scale-animation lg:!hidden rounded-lg w-11 h-11 press-scale-90">
     <InlineIcon icon="material-symbols:search" class="text-[1.25rem]" />
 </button>
 

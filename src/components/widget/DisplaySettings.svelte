@@ -55,11 +55,11 @@ const isDefaultHue = $derived(mounted ? hue === defaultHue : true);
             before:absolute before:-left-3 before:top-[0.33rem]"
         >
             {labels.themeColor}
-            <button aria-label={labels.resetToDefault} class="btn-regular w-7 h-7 rounded-md  active:scale-90 will-change-transform"
+            <button aria-label={labels.resetToDefault} class="group inline-flex w-7 h-7 rounded-md"
                     disabled={isDefaultHue} class:opacity-0={isDefaultHue} class:pointer-events-none={isDefaultHue} onclick={resetHue}>
-                <div class="text-[var(--btn-content)]">
+                <span class="btn-regular w-full h-full rounded-md group-hover:bg-[var(--btn-regular-bg-hover)] group-active:bg-[var(--btn-regular-bg-active)] group-active:scale-90 will-change-transform text-[var(--btn-content)]">
                     <InlineIcon icon="fa6-solid:arrow-rotate-left" class="text-[0.875rem]" />
-                </div>
+                </span>
             </button>
         </div>
         <div class="flex gap-1">

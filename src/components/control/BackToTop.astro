@@ -6,13 +6,17 @@ import { i18n } from "../../i18n/translation";
 
 <div class="reading-controls">
     <button id="back-to-top-btn" type="button" inert aria-label={i18n(I18nKey.backToTop)}
-        class="btn-card rounded-2xl h-[3.15rem] w-[3.15rem] md:h-14 md:w-14 min-[1380px]:h-[3.75rem] min-[1380px]:w-[3.75rem]">
-        <Icon name="material-symbols:keyboard-arrow-up-rounded" />
+        class="rounded-2xl h-[3.15rem] w-[3.15rem] md:h-14 md:w-14 min-[1380px]:h-[3.75rem] min-[1380px]:w-[3.75rem]">
+        <span class="reading-control-surface btn-card rounded-2xl w-full h-full">
+            <Icon name="material-symbols:keyboard-arrow-up-rounded" />
+        </span>
     </button>
     <button id="mobile-toc-trigger" type="button" hidden aria-controls="mobile-toc" aria-haspopup="dialog"
         aria-expanded="false" aria-label={i18n(I18nKey.toc)}
-        class="btn-card rounded-2xl h-[3.15rem] w-[3.15rem] md:h-14 md:w-14">
-        <Icon name="material-symbols:format-list-bulleted-rounded" />
+        class="rounded-2xl h-[3.15rem] w-[3.15rem] md:h-14 md:w-14">
+        <span class="reading-control-surface btn-card rounded-2xl w-full h-full">
+            <Icon name="material-symbols:format-list-bulleted-rounded" />
+        </span>
     </button>
 </div>
 <dialog id="mobile-toc" aria-labelledby="mobile-toc-title" class="text-90">
@@ -44,20 +48,34 @@ import { i18n } from "../../i18n/translation";
 }
 
 .reading-controls > button {
+	display: flex;
+	padding: 0;
+	background: transparent;
 	color: var(--primary);
 	font-size: 1.75rem;
 	border: none;
 	cursor: pointer;
 	pointer-events: auto;
-	box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.16), 0 4px 10px -6px rgb(0 0 0 / 0.12);
-	transition: opacity 160ms ease-out, transform 200ms ease-out, background-color 150ms;
+	transition: opacity 160ms ease-out, transform 200ms ease-out;
 }
 
-:global(.dark) .reading-controls > button {
+.reading-control-surface {
+	box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.16), 0 4px 10px -6px rgb(0 0 0 / 0.12);
+	transition: transform 200ms ease-out, background-color 150ms;
+}
+
+:global(.dark) .reading-control-surface {
 	box-shadow: 0 10px 28px -5px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 
-.reading-controls > button:active {
+@media (hover: hover) {
+	.reading-controls > button:hover > .reading-control-surface {
+		background-color: var(--btn-card-bg-hover);
+	}
+}
+
+.reading-controls > button:active > .reading-control-surface {
+	background-color: var(--btn-card-bg-active);
 	transform: scale(0.91);
 }
 
@@ -77,7 +95,8 @@ import { i18n } from "../../i18n/translation";
 	transition: none;
 }
 
-:global(html:is(.is-changing, [data-restoring])) .reading-controls > button {
+:global(html:is(.is-changing, [data-restoring])) .reading-controls > button,
+:global(html:is(.is-changing, [data-restoring])) .reading-control-surface {
 	pointer-events: none;
 	transition: none;
 }
@@ -104,6 +123,8 @@ import { i18n } from "../../i18n/translation";
 	}
 	.reading-controls > #back-to-top-btn {
 		font-size: 2.25rem;
+	}
+	.reading-controls > #back-to-top-btn > .reading-control-surface {
 		box-shadow: none;
 	}
 }

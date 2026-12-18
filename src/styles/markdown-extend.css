@@ -117,8 +117,8 @@
 
 a.card-github {
 	display: block;
-	background: var(--license-block-bg);
 	position: relative;
+	z-index: 0;
 	margin: 0.5rem 0;
 	padding: 1.1rem 1.5rem 1.1rem 1.5rem;
 	color: var(--tw-prose-body);
@@ -126,9 +126,24 @@ a.card-github {
 	text-decoration-thickness: 0px;
 	text-decoration-line: none;
 
+	&::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-radius: inherit;
+		background: var(--license-block-bg);
+		pointer-events: none;
+		transition-property: background-color, scale;
+		transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+		transition-duration: 0.15s;
+	}
+
 	@media (hover: hover) {
 		&:hover {
-			background-color: var(--btn-regular-bg-hover);
+			&::before {
+				background-color: var(--btn-regular-bg-hover);
+			}
 
 			.gc-titlebar {
 				color: var(--btn-content);
@@ -148,8 +163,14 @@ a.card-github {
 	}
 
 	&:active {
-		scale: 0.98;
-		background-color: var(--btn-regular-bg-active);
+		&::before {
+			scale: 0.98;
+			background-color: var(--btn-regular-bg-active);
+		}
+
+		> * {
+			scale: 0.98;
+		}
 	}
 
 	.gc-titlebar {
@@ -340,6 +361,7 @@ a.card-github.fetch-error {
 .card-github,
 .gc-description,
 .gc-titlebar,
+.gc-infobar,
 .gc-stars,
 .gc-forks,
 .gc-license,

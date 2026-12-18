@@ -73,8 +73,8 @@ const getPageUrl = (p: number) => {
                     {p}
                 </div>
             return <a href={url(getPageUrl(p))} aria-label={formatI18n(I18nKey.pageNumber, {page: p})}
-                class="btn-card w-11 h-11 rounded-lg overflow-hidden active:scale-[0.85]"
-            >{p}</a>
+                class="group w-11 h-11 rounded-lg flex items-center justify-center"
+            ><span class="btn-card w-full h-full rounded-lg group-hover:bg-[var(--btn-card-bg-hover)] group-active:bg-[var(--btn-card-bg-active)] group-active:scale-[0.85]">{p}</span></a>
         })}
     </div>
     <a href={page.url.next || undefined} aria-label={page.url.next ? i18n(I18nKey.nextPage) : null}

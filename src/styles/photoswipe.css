@@ -12,7 +12,25 @@
     @apply transition! bg-black/40! hover:bg-black/50! active:bg-black/60! flex! items-center! justify-center! mr-0! w-12! h-12!;
 }
 .pswp__button--zoom, .pswp__button--close {
-    @apply mt-4! rounded-xl! active:scale-90!;
+    @apply relative! z-0! mt-4! rounded-xl! bg-transparent! hover:bg-transparent! active:bg-transparent!;
+    &::before {
+        content: "";
+        @apply absolute inset-0 rounded-[inherit] -z-10 pointer-events-none transition bg-black/40;
+    }
+    @media (hover: hover) {
+        &:hover::before {
+            @apply bg-black/50;
+        }
+    }
+    &:active::before {
+        @apply bg-black/60 scale-90;
+    }
+    & > svg {
+        @apply transition;
+    }
+    &:active > svg {
+        @apply scale-90;
+    }
 }
 .pswp__button--zoom {
     @apply mr-2.5!;

@@ -35,7 +35,32 @@ html.theme-switching #post-container .license-container {
     @media (hover: hover) and (not (any-pointer: coarse)) {
         /* Tight text links only have room to expand vertically. */
         &::before { scale: var(--expand-x, 1) 0.85; }
-        &:is(:hover, :active)::before { scale: 1; }
+        &:hover::before { scale: 1; }
+        &:active::before { scale: var(--press-scale, 1); }
+    }
+}
+
+/* Scale only the visual surface and children on press so the interactive hit
+   target never shrinks out from under a touch or pointer click. */
+@utility press-scale-95 {
+    --press-scale: 0.95;
+    & > * {
+        @apply transition;
+    }
+    &:active::before,
+    &:active > * {
+        scale: var(--press-scale);
+    }
+}
+
+@utility press-scale-90 {
+    --press-scale: 0.9;
+    & > * {
+        @apply transition;
+    }
+    &:active::before,
+    &:active > * {
+        scale: var(--press-scale);
     }
 }
 

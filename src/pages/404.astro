@@ -25,17 +25,21 @@ import { Icon } from "astro-icon/components";
 			<div class="flex flex-wrap justify-center gap-3">
 				<a
 					href={url("/")}
-					class="btn-regular rounded-xl h-11 px-5 font-bold gap-2 active:scale-95"
+					class="group inline-flex rounded-xl"
 				>
-					<Icon name="material-symbols:home-outline-rounded" class="text-xl" />
-					{i18n(I18nKey.home)}
+					<span class="btn-regular rounded-xl h-11 px-5 font-bold gap-2 group-hover:bg-[var(--btn-regular-bg-hover)] group-active:bg-[var(--btn-regular-bg-active)] group-active:scale-95">
+						<Icon name="material-symbols:home-outline-rounded" class="text-xl" />
+						{i18n(I18nKey.home)}
+					</span>
 				</a>
 				<a
 					href={url("/archive/")}
-					class="btn-card rounded-xl h-11 px-5 font-bold gap-2 text-75 active:scale-95"
+					class="group inline-flex rounded-xl"
 				>
-					<Icon name="material-symbols:book-2-outline-rounded" class="text-xl text-[var(--primary)]" />
-					{i18n(I18nKey.archive)}
+					<span class="btn-card rounded-xl h-11 px-5 font-bold gap-2 text-75 group-hover:bg-[var(--btn-card-bg-hover)] group-active:bg-[var(--btn-card-bg-active)] group-active:scale-95">
+						<Icon name="material-symbols:book-2-outline-rounded" class="text-xl text-[var(--primary)]" />
+						{i18n(I18nKey.archive)}
+					</span>
 				</a>
 			</div>
 		</div>
