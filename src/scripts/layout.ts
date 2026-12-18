@@ -259,7 +259,8 @@ function setupSwup() {
 		)
 			return;
 		pageTopScroll = { from: visit.from.url, top: window.scrollY };
-		visit.scroll.reset = false;
+		// This only animates the outgoing page. Its scroll range can shrink
+		// mid-flight, so let Swup reset the new page before it fades in.
 		window.scrollTo({ top: 0, behavior: "smooth" });
 	});
 
@@ -281,9 +282,19 @@ function setupSwup() {
 		if (!visit.scroll.reset || !hash) return;
 		const heading = findHeading(hash);
 		if (!heading) return;
-		visit.meta.heading = heading;
+		const pending = watchScrollIntent();
+		visit.meta.scrollToHeading = () =>
+			scrollToIncomingHeading(heading, pending);
 		visit.scroll.target = false;
 		visit.scroll.reset = false;
+	});
+
+	// Swup replaces same-page fragments. Give heading links the same Back
+	// behavior as the TOC, without adding entries for repeated clicks.
+	window.swup.hooks.before("link:anchor", (_, { hash }) => {
+		if (hash !== location.hash && findHeading(hash)) {
+			history.pushState(history.state, "", hash);
+		}
 	});
 
 	// In-article links and the permalink beside each heading use Swup, which
@@ -325,8 +336,8 @@ function setupSwup() {
 				revealRestoredHeading();
 			});
 		}
-		if (visit.meta.heading instanceof HTMLElement) {
-			void scrollToIncomingHeading(visit.meta.heading);
+		if (typeof visit.meta.scrollToHeading === "function") {
+			void visit.meta.scrollToHeading();
 		}
 	});
 }
@@ -383,14 +394,31 @@ function findHeading(hash: string) {
 	return heading?.matches(articleHeading) ? heading : null;
 }
 
-async function scrollToIncomingHeading(heading: HTMLElement) {
+// Start listening as soon as the destination is known. Input during the
+// entrance is just as important as input while waiting for fonts.
+function watchScrollIntent() {
 	const pending = new AbortController();
-	for (const event of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+	for (const event of [
+		"pointerdown",
+		"keydown",
+		"wheel",
+		"touchstart",
+		"popstate",
+		"swup:visit:start",
+	]) {
 		window.addEventListener(event, () => pending.abort(), {
 			signal: pending.signal,
 			passive: true,
 		});
 	}
+	return pending;
+}
+
+async function scrollToIncomingHeading(
+	heading: HTMLElement,
+	pending = watchScrollIntent(),
+) {
+	if (pending.signal.aborted) return;
 	const entrances = Array.from(
 		document.querySelectorAll("main, #content-wrapper, .custom-md"),
 	).flatMap((element) => element.getAnimations());
@@ -426,18 +454,133 @@ function revealHeadingNavbar(hash: string) {
 const revealCurrentHeading = () => revealHeadingNavbar(window.location.hash);
 document.addEventListener("toc:navigate", revealCurrentHeading);
 window.addEventListener("hashchange", revealCurrentHeading);
-document.addEventListener("scrollend", () => {
-	if (pageTopScroll && window.swup?.visit.done) {
-		pageTopScroll = null;
-		scheduleScroll();
+
+function headingOffset(heading: HTMLElement) {
+	const margin = Number.parseFloat(getComputedStyle(heading).scrollMarginTop);
+	return heading.getBoundingClientRect().top - margin;
+}
+
+// Keep a reference to the block being read, not a pixel offset that becomes
+// obsolete when the article rewraps. Sample once at rest, never during scroll.
+function readingBlock() {
+	// Sample just below the navbar, at a similar height in both orientations.
+	const bar = navbar?.offsetHeight ?? 0;
+	// A point in a paragraph margin can hit the surrounding section.
+	for (const y of [bar * 1.5, bar * 2]) {
+		const element = document
+			.elementFromPoint(window.innerWidth / 2, y)
+			?.closest(
+				".ec-line, .expressive-code, tr, li, p, img, h1, h2, h3, h4, h5, h6",
+			);
+		if (element?.closest(".custom-md"))
+			return { element, top: element.getBoundingClientRect().top };
 	}
-	// On reload some engines jump back to the fragment even after the reader
-	// moved on. Keep the last settled position on that history entry only.
-	if (
-		location.hash &&
-		findHeading(location.hash) &&
-		!document.documentElement.classList.contains("is-changing")
-	) {
+}
+
+let anchor: { element: Element; top?: number; restoredY?: number } | undefined;
+// A jump into skipped code may expose only the placeholder at scrollend.
+// Once that block renders, remember the visible line for the next rotation.
+document.addEventListener(
+	"contentvisibilityautostatechange",
+	(event) => {
+		if (
+			event.target === anchor?.element &&
+			!(event as ContentVisibilityAutoStateChangeEvent).skipped
+		)
+			anchor = readingBlock();
+	},
+	true,
+);
+
+let viewport = { width: window.innerWidth, height: window.innerHeight };
+interface ResizeState {
+	from: typeof viewport;
+	mark: NonNullable<typeof anchor>;
+	intent: AbortController;
+	pending: boolean;
+}
+let resizing: ResizeState | undefined;
+
+async function restoreAfterResize() {
+	const { innerWidth: width, innerHeight: height } = window;
+	const prior = resizing;
+	// The two axes can settle separately and browser chrome can change the
+	// final size. Only follow height once the width is nearer the old height.
+	const nearRotatedWidth = (from: typeof viewport) =>
+		Math.abs(width - from.height) < Math.abs(width - from.width);
+	const continuing =
+		prior &&
+		(prior.pending ||
+			Math.abs(width - prior.from.height) <
+				Math.abs(viewport.width - prior.from.height) ||
+			(nearRotatedWidth(prior.from) &&
+				Math.abs(height - prior.from.width) <
+					Math.abs(viewport.height - prior.from.width)));
+	if (width === viewport.width && !continuing) return;
+	const from = continuing ? prior.from : viewport;
+	const mark = continuing ? prior.mark : anchor;
+	viewport = { width, height };
+	prior?.intent.abort();
+	if (!mark?.element.isConnected) return;
+	const { element, top } = mark;
+	const wasLandscape = from.width > from.height;
+	const isLandscape = width > height;
+	// A turn grows the short side and shrinks the long side. The width
+	// can move first, so keep the mark but wait for both axes to change.
+	const towardSwap = wasLandscape
+		? width < from.width && height >= from.height
+		: width > from.width && height <= from.height;
+	const pending =
+		!!prior?.pending ||
+		top === undefined ||
+		(towardSwap && height !== from.height && isLandscape !== wasLandscape);
+	if (!pending && !towardSwap && !nearRotatedWidth(from)) return;
+	const intent = watchScrollIntent();
+	resizing = { from, mark, intent, pending };
+	intent.signal.addEventListener("abort", () => {
+		resizing = undefined;
+	});
+	if (!pending) return;
+	// Images resize first, then initCodeVisibility measures the rewrapped
+	// blocks in the frame following ResizeObserver delivery.
+	await new Promise<void>((resolve) => {
+		const layout = new ResizeObserver(() => {
+			layout.disconnect();
+			requestAnimationFrame(() => resolve());
+		});
+		layout.observe(document.documentElement);
+	});
+	await document.fonts.ready;
+	await new Promise(requestAnimationFrame);
+	if (intent.signal.aborted) return;
+	resizing.pending = false;
+	if (width === from.width || (width === from.height && height === from.width))
+		intent.abort();
+	if (!element.isConnected) return;
+	let delta: number;
+	if (top === undefined) {
+		const heading = findHeading(location.hash);
+		if (element !== heading) return;
+		delta = headingOffset(heading);
+		revealCurrentHeading();
+	} else {
+		delta = element.getBoundingClientRect().top - top;
+	}
+	if (Math.abs(delta) >= 1)
+		window.scrollTo({ top: window.scrollY + delta, behavior: "instant" });
+	// A quick turn back should use the same line, even if reflow put a
+	// different line under the sampling point at our own scrollend.
+	if (top !== undefined) anchor = { element, top, restoredY: window.scrollY };
+}
+window.addEventListener("resize", restoreAfterResize);
+
+document.addEventListener("scrollend", () => {
+	if (resizing?.pending) return;
+	if (document.documentElement.classList.contains("is-changing")) return;
+	// Some engines reload at the top or at the fragment after the reader
+	// moved on. Keep the settled position on that history entry only.
+	const article = document.getElementById("post-container");
+	if (article) {
 		const reading = {
 			hash: location.hash,
 			width: window.innerWidth,
@@ -445,34 +588,61 @@ document.addEventListener("scrollend", () => {
 		};
 		history.replaceState({ ...history.state, reading }, "");
 	}
-	// An interrupted jump can send its scrollend after the next jump starts.
-	if (!headingTarget) return;
-	const margin = Number.parseFloat(
-		getComputedStyle(headingTarget).scrollMarginTop,
-	);
-	if (Math.abs(headingTarget.getBoundingClientRect().top - margin) < 2) {
-		finishHeadingScroll();
+	// Only follow a fragment still aligned at the end of the scroll.
+	const heading = findHeading(location.hash);
+	if (heading && Math.abs(headingOffset(heading)) < 2) {
+		anchor = { element: heading };
+		if (heading === headingTarget) {
+			finishHeadingScroll();
+		} else if (navbar?.classList.contains("toc-pinned")) {
+			// A long frame can fire the fallback before the last scroll event.
+			// Don't count the remaining chapter jump as a downward swipe.
+			lastScrollTop = window.scrollY;
+		}
+	} else if (
+		anchor?.restoredY !== window.scrollY ||
+		!anchor.element.isConnected
+	) {
+		anchor = article && window.scrollY > 0 ? readingBlock() : undefined;
 	}
 });
-window.addEventListener("touchmove", finishHeadingScroll, { passive: true });
-window.addEventListener("wheel", finishHeadingScroll, { passive: true });
-function initHeading() {
+function interruptReadingScroll() {
+	// Input can arrive after the viewport changes but before resize fires.
+	// The next scrollend will sample the reader's new position.
+	anchor = undefined;
+	resizing?.intent.abort();
+	finishHeadingScroll();
+}
+window.addEventListener("touchmove", interruptReadingScroll, { passive: true });
+window.addEventListener("wheel", interruptReadingScroll, { passive: true });
+window.addEventListener("keydown", ({ key }) => {
+	if (/^(PageDown|PageUp|ArrowUp|ArrowDown|Home|End| )$/.test(key))
+		interruptReadingScroll();
+});
+
+function initScrollPosition() {
 	const heading = findHeading(location.hash);
-	if (!heading) return;
 	const navigation = performance.getEntriesByType("navigation")[0] as
 		| PerformanceNavigationTiming
 		| undefined;
 	if (navigation?.type === "navigate") {
+		if (!heading) return;
 		revealCurrentHeading();
 		void scrollToIncomingHeading(heading);
 		return;
 	}
 	const reading = history.state?.reading;
+	if (!reading && !heading) return;
+	const pending = watchScrollIntent();
 	window.addEventListener(
 		"pageshow",
 		() => {
-			requestAnimationFrame(() => {
-				if (!heading.isConnected) return;
+			requestAnimationFrame(async () => {
+				await document.fonts.ready;
+				if (pending.signal.aborted) return;
+				pending.abort();
+				// The scrollbar focus probe can still have a pending scroll
+				// even when the browser already reports the saved offset.
 				if (
 					navigation?.type === "reload" &&
 					reading?.hash === location.hash &&
@@ -486,8 +656,9 @@ function initHeading() {
 		{ once: true },
 	);
 }
-initHeading();
+initScrollPosition();
 document.addEventListener("astro:before-swap", () => {
+	anchor = undefined;
 	finishHeadingScroll();
 	navbar?.classList.remove("toc-pinned");
 	// History visits skip Swup's transition classes. Let the browser restore
@@ -520,12 +691,7 @@ function scrollFunction() {
 			? backToTopThreshold
 			: backToTopThreshold * 0.75;
 		// Don't show the outgoing page's arrow above the incoming article's TOC.
-		if (
-			pageTopScroll &&
-			window.swup?.visit.done &&
-			(scrollTop <= 0 || scrollTop > lastScrollTop)
-		)
-			pageTopScroll = null;
+		if (pageTopScroll && window.swup?.visit.done) pageTopScroll = null;
 		const hidden = pageTopScroll !== null || scrollTop <= threshold;
 		if (backToTopBtn.inert !== hidden) backToTopBtn.inert = hidden;
 	}

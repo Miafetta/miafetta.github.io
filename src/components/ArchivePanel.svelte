@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { PostForList as Post } from "@utils/content-utils";
-import { onMount } from "svelte";
+import { flushSync, onMount } from "svelte";
 
 interface Props {
 	tags?: string[];
@@ -105,6 +105,13 @@ function syncFilters() {
 	uncategorized = params.get("uncategorized");
 }
 
+function restoreFilters() {
+	// Commit the list and its scroll range before native history restoration.
+	// Waiting for hashchange lets a shorter list clamp the previous offset.
+	flushSync(syncFilters);
+	void document.documentElement.scrollHeight;
+}
+
 onMount(() => {
 	syncFilters();
 
@@ -148,7 +155,7 @@ onMount(() => {
 });
 </script>
 
-<svelte:window onhashchange={syncFilters} />
+<svelte:window onpopstate={restoreFilters} onhashchange={syncFilters} />
 
 <div class="card-base px-8 py-6">
     {#each groups as group (group.year)}
