@@ -128,7 +128,12 @@ function createPhotoSwipe() {
 		if (!pswp) return;
 		let pendingClose = false;
 		let closeInstantly = false;
-		let earlyPointer: { id: number; x: number; y: number } | null = null;
+		let earlyPointer: PointerEvent | null = null;
+		const moved = (start: PointerEvent, event: PointerEvent) =>
+			Math.hypot(
+				event.clientX - start.clientX,
+				event.clientY - start.clientY,
+			) >= 10;
 
 		const requestClose = (instant = false) => {
 			if (pswp.isDestroying) return;
@@ -163,47 +168,59 @@ function createPhotoSwipe() {
 			el.addEventListener(
 				"pointerdown",
 				(event) => {
-					if (pswp.opener.isOpen || !event.isPrimary) return;
+					if (!pswp.opener.isOpening) return;
 					const target = event.target as Element | null;
-					if (target?.closest(".pswp__button:not(.pswp__button--close)")) {
+					if (
+						!event.isPrimary ||
+						target?.closest(".pswp__button:not(.pswp__button--close)")
+					) {
+						earlyPointer = null;
 						return;
 					}
-					earlyPointer = {
-						id: event.pointerId,
-						x: event.clientX,
-						y: event.clientY,
-					};
+					earlyPointer = event;
+				},
+				{ capture: true },
+			);
+			el.addEventListener(
+				"pointermove",
+				(event) => {
+					if (
+						earlyPointer?.pointerId === event.pointerId &&
+						moved(earlyPointer, event)
+					) {
+						earlyPointer = null;
+					}
 				},
 				{ capture: true },
 			);
 			el.addEventListener(
 				"pointerup",
 				(event) => {
-					if (!earlyPointer || event.pointerId !== earlyPointer.id) return;
+					if (earlyPointer?.pointerId !== event.pointerId) return;
 					const start = earlyPointer;
 					earlyPointer = null;
-					if (
-						!pswp.opener.isOpen &&
-						Math.hypot(event.clientX - start.x, event.clientY - start.y) < 10
-					) {
-						requestClose();
-					}
+					if (!moved(start, event)) requestClose();
 				},
 				{ capture: true },
 			);
 			el.addEventListener(
 				"pointercancel",
 				(event) => {
-					if (earlyPointer?.id === event.pointerId) earlyPointer = null;
+					if (earlyPointer?.pointerId === event.pointerId) earlyPointer = null;
 				},
 				{ capture: true },
 			);
 		}
 
 		pswp.on("openingAnimationEnd", () => {
-			if (!pendingClose) return;
-			if (closeInstantly) pswp.options.showHideAnimationType = "none";
-			pswp.close();
+			if (pendingClose) {
+				if (closeInstantly) pswp.options.showHideAnimationType = "none";
+				pswp.close();
+			} else if (earlyPointer) {
+				// PhotoSwipe just bound its gestures and missed the initial press.
+				pswp.gestures.onPointerDown(earlyPointer);
+			}
+			earlyPointer = null;
 		});
 
 		pswp.on("destroy", () => {
