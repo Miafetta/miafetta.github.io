@@ -34,13 +34,33 @@ function loadHue() {
 let bodyScrollbarInitialized = false;
 let katexObserver: IntersectionObserver | null = null;
 let codeObserver: ResizeObserver | null = null;
+let codeVisibilityRun = 0;
+let codeFontsAbort: AbortController | null = null;
+let codeMeasureFrame = 0;
+let resolveCodeStyle: (() => void) | null = null;
+let remeasureCodeBlocks: (() => void) | null = null;
+
+function cleanupCodeVisibility() {
+	codeVisibilityRun++;
+	codeObserver?.disconnect();
+	codeObserver = null;
+	codeFontsAbort?.abort();
+	codeFontsAbort = null;
+	resolveCodeStyle?.();
+	resolveCodeStyle = null;
+	remeasureCodeBlocks = null;
+	if (codeMeasureFrame) {
+		cancelAnimationFrame(codeMeasureFrame);
+		codeMeasureFrame = 0;
+	}
+}
 
 // Keep offscreen syntax highlighting out of the paint work for touch controls.
 // Measure before enabling skipping so anchors and scroll restoration still use
 // the full article height, including wrapped lines.
 async function initCodeVisibility() {
-	codeObserver?.disconnect();
-	codeObserver = null;
+	cleanupCodeVisibility();
+	const run = codeVisibilityRun;
 	if (
 		!window.matchMedia("(hover: none)").matches ||
 		!CSS.supports("contain-intrinsic-block-size", "1px")
@@ -50,12 +70,34 @@ async function initCodeVisibility() {
 	const blocks = article?.querySelectorAll<HTMLElement>(".expressive-code");
 	if (!article || !blocks?.length) return;
 
+	const inlineStyle = article.querySelector<HTMLLinkElement>(
+		'.expressive-code > link[rel="stylesheet"]',
+	);
+	if (inlineStyle && !inlineStyle.sheet && document.readyState !== "complete") {
+		await new Promise<void>((resolve) => {
+			const done = () => {
+				inlineStyle.removeEventListener("load", done);
+				inlineStyle.removeEventListener("error", done);
+				window.removeEventListener("load", done);
+				if (resolveCodeStyle === done) resolveCodeStyle = null;
+				resolve();
+			};
+			resolveCodeStyle = done;
+			inlineStyle.addEventListener("load", done, { once: true });
+			inlineStyle.addEventListener("error", done, { once: true });
+			window.addEventListener("load", done, { once: true });
+		});
+		if (run !== codeVisibilityRun || !article.isConnected) return;
+	}
+
 	// Fallback fonts can change the number of lines in a wrapped code block.
 	await document.fonts.ready;
-	if (!article.isConnected) return;
+	if (run !== codeVisibilityRun || !article.isConnected) return;
 
+	let measured = false;
 	const measure = () => {
-		if (!article.isConnected) return;
+		codeMeasureFrame = 0;
+		if (run !== codeVisibilityRun || !article.isConnected) return;
 		// A change in text width can rewrap every line, even offscreen.
 		for (const block of blocks) block.style.contentVisibility = "";
 		const heights = Array.from(blocks, (b) => b.getBoundingClientRect().height);
@@ -64,12 +106,60 @@ async function initCodeVisibility() {
 			block.style.containIntrinsicBlockSize = `${heights[i]}px`;
 			block.style.contentVisibility = "auto";
 		});
+		measured = true;
+	};
+	const scheduleMeasure = () => {
+		if (codeMeasureFrame || run !== codeVisibilityRun || !article.isConnected)
+			return;
+		codeMeasureFrame = requestAnimationFrame(measure);
 	};
 	let width = 0;
+	const codeTarget = blocks[0].querySelector("code") ?? blocks[0];
+	const readCodeFontFamilies = () =>
+		new Set(
+			getComputedStyle(codeTarget)
+				.fontFamily.split(",")
+				.map((name) =>
+					name
+						.trim()
+						.replace(/^["']|["']$/g, "")
+						.toLowerCase(),
+				)
+				.filter(Boolean),
+		);
+	let codeFontFamilies = readCodeFontFamilies();
+	codeFontsAbort = new AbortController();
+	document.fonts.addEventListener(
+		"loadingdone",
+		(event) => {
+			if (width <= 0 || !codeFontFamilies.size) return;
+			const matched = (event as FontFaceSetLoadEvent).fontfaces.some(
+				(face) =>
+					face.status === "loaded" &&
+					codeFontFamilies.has(
+						face.family
+							.trim()
+							.replace(/^["']|["']$/g, "")
+							.toLowerCase(),
+					),
+			);
+			if (matched) scheduleMeasure();
+		},
+		{ signal: codeFontsAbort.signal },
+	);
+	remeasureCodeBlocks = () => {
+		if (run !== codeVisibilityRun || !article.isConnected) return;
+		codeFontFamilies = readCodeFontFamilies();
+		if (!measured || width <= 0) return;
+		void document.fonts.ready.then(() => {
+			if (run !== codeVisibilityRun || !article.isConnected) return;
+			scheduleMeasure();
+		});
+	};
 	codeObserver = new ResizeObserver(([{ contentRect }]) => {
 		if (!contentRect.width || contentRect.width === width) return;
 		width = contentRect.width;
-		requestAnimationFrame(measure);
+		scheduleMeasure();
 	});
 	codeObserver.observe(article);
 }
@@ -339,9 +429,61 @@ function cancelPageTopScroll() {
 	return true;
 }
 
+function hasLoadedCodeStyle(link: HTMLLinkElement): boolean {
+	const sheet = link.sheet;
+	if (!sheet) return false;
+	try {
+		return sheet.cssRules.length > 0;
+	} catch {
+		return false;
+	}
+}
+
 function retainCodeStyle(page: Document) {
-	const style = page.querySelector('.expressive-code > link[rel="stylesheet"]');
-	if (style) page.head.append(style);
+	const style = page.querySelector<HTMLLinkElement>(
+		'.expressive-code > link[rel="stylesheet"]',
+	);
+	if (!style) return;
+	if (page !== document) {
+		page.head.append(style);
+		return;
+	}
+	const href = style.getAttribute("href");
+	const hasInHead =
+		!!href &&
+		Array.from(
+			document.head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'),
+		).some((link) => link.getAttribute("href") === href);
+	if (hasInHead) {
+		style.remove();
+		return;
+	}
+	// Keep the in-body stylesheet active until the <head> clone finishes loading
+	// so Expressive Code rules never unload mid-render on first load.
+	let styleLoaded = hasLoadedCodeStyle(style);
+	if (!styleLoaded) {
+		style.addEventListener(
+			"load",
+			() => {
+				styleLoaded = true;
+			},
+			{ once: true },
+		);
+	}
+	const clone = style.cloneNode(true) as HTMLLinkElement;
+	clone.addEventListener(
+		"load",
+		() => {
+			const hadActiveStyle =
+				style.isConnected && (styleLoaded || hasLoadedCodeStyle(style));
+			style.remove();
+			resolveCodeStyle?.();
+			if (!hadActiveStyle) remeasureCodeBlocks?.();
+		},
+		{ once: true },
+	);
+	clone.addEventListener("error", () => clone.remove(), { once: true });
+	document.head.append(clone);
 }
 
 function setupSwup() {
@@ -1068,6 +1210,7 @@ function initScrollPosition() {
 }
 initScrollPosition();
 document.addEventListener("astro:before-swap", () => {
+	cleanupCodeVisibility();
 	anchor = undefined;
 	anchorRefreshIntent?.abort();
 	releaseOverlayHold();

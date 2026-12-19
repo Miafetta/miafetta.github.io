@@ -32,10 +32,18 @@ function reset() {
 }
 
 function codeBlock(target: EventTarget | null) {
-	return target instanceof Element &&
-		!target.closest("button, a, summary, input")
-		? target.closest<HTMLElement>(".custom-md .expressive-code pre")
-		: null;
+	if (
+		!(target instanceof Element) ||
+		target.closest("button, a, summary, input")
+	)
+		return null;
+	return (
+		target.closest<HTMLElement>(".custom-md .expressive-code pre") ??
+		target
+			.closest<HTMLElement>(".custom-md .expressive-code .frame")
+			?.querySelector<HTMLElement>("pre") ??
+		null
+	);
 }
 
 document.addEventListener("pointerdown", (event) => {
