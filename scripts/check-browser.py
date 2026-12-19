@@ -466,14 +466,22 @@ def check_shared_link(browser, base):
     # Open a deep link with many lazy screenshots above it in a fresh document.
     page.goto("/posts/" + next((DIST / "posts").glob("jetson-*")).name + "/")
     url = page.locator("#toc a").nth(-2).evaluate("a => a.href")
+    # Leaving during Swup's idle imports can abort a module in Firefox.
+    page.wait_for_function("!!window.swup")
     page.goto("about:blank")
     page.goto(url)
     page.evaluate("document.fonts.ready")
+    # The native fragment jump can align the heading before the entrance ends
+    # and the site's final scrollIntoView runs.
+    page.wait_for_function("""() => !!window.swup &&
+        [...document.querySelectorAll('main, #content-wrapper, .custom-md')]
+            .every(el => el.getAnimations().every(a => a.playState === 'finished'))""")
     wait_for_chapter(page)
     # Reloading after reading further should not re-run the original jump.
     y = page.evaluate("scrollY + 360")
     scroll(page, y)
     wait_for_scroll_end(page)
+    assert abs(page.evaluate("scrollY") - y) < 3
     page.reload()
     page.evaluate("document.fonts.ready")
     page.wait_for_function("y => Math.abs(scrollY - y) < 3", arg=y)
