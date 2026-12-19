@@ -40,6 +40,77 @@ let codeMeasureFrame = 0;
 let resolveCodeStyle: (() => void) | null = null;
 let remeasureCodeBlocks: (() => void) | null = null;
 
+function currentUrl() {
+	return location.pathname + location.search;
+}
+
+let renderedUrl = currentUrl();
+let activeVisit: unknown = null;
+
+interface CodeHeightCacheEntry {
+	articleWidth: number;
+	viewportWidth: number;
+	heights: number[];
+}
+
+const MAX_CODE_HEIGHT_CACHE = 16;
+const codeHeightCache = new Map<string, CodeHeightCacheEntry>();
+let preAppliedCodeHeights: {
+	url: string;
+	articleWidth: number;
+	viewportWidth: number;
+	count: number;
+} | null = null;
+
+function rememberCodeHeights(url: string, entry: CodeHeightCacheEntry) {
+	codeHeightCache.delete(url);
+	codeHeightCache.set(url, entry);
+	if (codeHeightCache.size > MAX_CODE_HEIGHT_CACHE) {
+		const oldest = codeHeightCache.keys().next().value;
+		if (oldest !== undefined) codeHeightCache.delete(oldest);
+	}
+}
+
+function hasActiveCodeStyle(): boolean {
+	for (const link of document.querySelectorAll<HTMLLinkElement>(
+		'link[rel="stylesheet"]',
+	)) {
+		const href = link.getAttribute("href") ?? "";
+		if (href.includes("ec.") && hasLoadedCodeStyle(link)) return true;
+	}
+	return false;
+}
+
+function preApplyCodeHeights(page: Document, url: string) {
+	preAppliedCodeHeights = null;
+	if (
+		!window.matchMedia("(hover: none)").matches ||
+		!CSS.supports("contain-intrinsic-block-size", "1px") ||
+		document.fonts.status !== "loaded" ||
+		!hasActiveCodeStyle()
+	)
+		return;
+	const cached = codeHeightCache.get(url);
+	if (!cached || cached.viewportWidth !== window.innerWidth) return;
+	const blocks = page.querySelectorAll<HTMLElement>(
+		".custom-md .expressive-code",
+	);
+	if (!blocks.length || blocks.length !== cached.heights.length) return;
+	rememberCodeHeights(url, cached);
+	blocks.forEach((block, i) => {
+		const height = cached.heights[i];
+		if (!height || block.querySelector("details")) return;
+		block.style.containIntrinsicBlockSize = `${height}px`;
+		block.style.contentVisibility = "auto";
+	});
+	preAppliedCodeHeights = {
+		url,
+		articleWidth: cached.articleWidth,
+		viewportWidth: cached.viewportWidth,
+		count: blocks.length,
+	};
+}
+
 function cleanupCodeVisibility() {
 	codeVisibilityRun++;
 	codeObserver?.disconnect();
@@ -60,6 +131,9 @@ function cleanupCodeVisibility() {
 // the full article height, including wrapped lines.
 async function initCodeVisibility() {
 	cleanupCodeVisibility();
+	const pageUrl = renderedUrl;
+	const preApplied = preAppliedCodeHeights;
+	preAppliedCodeHeights = null;
 	const run = codeVisibilityRun;
 	if (
 		!window.matchMedia("(hover: none)").matches ||
@@ -87,17 +161,39 @@ async function initCodeVisibility() {
 			inlineStyle.addEventListener("error", done, { once: true });
 			window.addEventListener("load", done, { once: true });
 		});
-		if (run !== codeVisibilityRun || !article.isConnected) return;
+		if (
+			run !== codeVisibilityRun ||
+			!article.isConnected ||
+			pageUrl !== renderedUrl
+		)
+			return;
 	}
 
 	// Fallback fonts can change the number of lines in a wrapped code block.
 	await document.fonts.ready;
-	if (run !== codeVisibilityRun || !article.isConnected) return;
+	if (
+		run !== codeVisibilityRun ||
+		!article.isConnected ||
+		pageUrl !== renderedUrl
+	)
+		return;
 
-	let measured = false;
+	const reusedPreApplied =
+		preApplied !== null &&
+		preApplied.url === pageUrl &&
+		preApplied.viewportWidth === window.innerWidth &&
+		preApplied.count === blocks.length &&
+		hasActiveCodeStyle();
+	let measured = reusedPreApplied;
+	let width = reusedPreApplied ? preApplied.articleWidth : 0;
 	const measure = () => {
 		codeMeasureFrame = 0;
-		if (run !== codeVisibilityRun || !article.isConnected) return;
+		if (
+			run !== codeVisibilityRun ||
+			!article.isConnected ||
+			pageUrl !== renderedUrl
+		)
+			return;
 		// A change in text width can rewrap every line, even offscreen.
 		for (const block of blocks) block.style.contentVisibility = "";
 		const heights = Array.from(blocks, (b) => b.getBoundingClientRect().height);
@@ -107,13 +203,32 @@ async function initCodeVisibility() {
 			block.style.contentVisibility = "auto";
 		});
 		measured = true;
+		if (
+			width > 0 &&
+			pageUrl === renderedUrl &&
+			renderedUrl === currentUrl() &&
+			!activeVisit &&
+			!document.documentElement.classList.contains("is-changing") &&
+			document.fonts.status === "loaded" &&
+			hasActiveCodeStyle()
+		) {
+			rememberCodeHeights(pageUrl, {
+				articleWidth: width,
+				viewportWidth: window.innerWidth,
+				heights,
+			});
+		}
 	};
 	const scheduleMeasure = () => {
-		if (codeMeasureFrame || run !== codeVisibilityRun || !article.isConnected)
+		if (
+			codeMeasureFrame ||
+			run !== codeVisibilityRun ||
+			!article.isConnected ||
+			pageUrl !== renderedUrl
+		)
 			return;
 		codeMeasureFrame = requestAnimationFrame(measure);
 	};
-	let width = 0;
 	const codeTarget = blocks[0].querySelector("code") ?? blocks[0];
 	const readCodeFontFamilies = () =>
 		new Set(
@@ -148,11 +263,21 @@ async function initCodeVisibility() {
 		{ signal: codeFontsAbort.signal },
 	);
 	remeasureCodeBlocks = () => {
-		if (run !== codeVisibilityRun || !article.isConnected) return;
+		if (
+			run !== codeVisibilityRun ||
+			!article.isConnected ||
+			pageUrl !== renderedUrl
+		)
+			return;
 		codeFontFamilies = readCodeFontFamilies();
 		if (!measured || width <= 0) return;
 		void document.fonts.ready.then(() => {
-			if (run !== codeVisibilityRun || !article.isConnected) return;
+			if (
+				run !== codeVisibilityRun ||
+				!article.isConnected ||
+				pageUrl !== renderedUrl
+			)
+				return;
 			scheduleMeasure();
 		});
 	};
@@ -333,8 +458,6 @@ const MAX_ENTRY_SCROLL = 64;
 
 let swupHooksRegistered = false;
 let pageTopScroll: PageTopScroll | null = null;
-let renderedUrl = location.pathname + location.search;
-let activeVisit: unknown = null;
 let activeRestoreIntent: AbortController | null = null;
 let anchorRefreshIntent: AbortController | null = null;
 const entryScroll = new Map<string, ReadingPosition>();
@@ -343,10 +466,6 @@ const popstateReturns = new WeakMap<
 	{ top?: number; cancelledTopScroll: boolean }
 >();
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-function currentUrl() {
-	return location.pathname + location.search;
-}
 
 function historyEntryKey() {
 	const state = history.state as { random?: unknown } | null;
@@ -530,7 +649,10 @@ function setupSwup() {
 	window.swup.hooks.before(
 		"content:replace",
 		({ to }) => {
-			if (to.document) retainCodeStyle(to.document);
+			if (to.document) {
+				retainCodeStyle(to.document);
+				preApplyCodeHeights(to.document, to.url);
+			}
 		},
 		{ priority: -1 },
 	);
@@ -583,6 +705,7 @@ function setupSwup() {
 	});
 
 	window.swup.hooks.on("visit:abort", (visit) => {
+		preAppliedCodeHeights = null;
 		anchorRefreshIntent?.abort();
 		if (activeVisit === visit) {
 			activeVisit = null;
@@ -594,6 +717,7 @@ function setupSwup() {
 	});
 
 	window.swup.hooks.on("visit:fail", (visit) => {
+		preAppliedCodeHeights = null;
 		anchorRefreshIntent?.abort();
 		if (activeVisit === visit) {
 			activeVisit = null;
@@ -684,8 +808,17 @@ function setupSwup() {
 				}
 				scrollFunction();
 				if (!aborted) revealRestoredHeading();
+				// Sample while data-restoring still suppresses smooth scroll rules so
+				// elementFromPoint does not trigger an extra full-document restyle.
+				const sampled =
+					!resizing &&
+					!pageTopScroll &&
+					!activeVisit &&
+					!activeRestoreIntent &&
+					renderedUrl === currentUrl();
+				if (sampled) sampleReadingAnchor();
 				document.documentElement.removeAttribute("data-restoring");
-				void refreshReadingAnchor(visit);
+				void refreshReadingAnchor(visit, sampled);
 			});
 		}
 		if (typeof visit.meta.scrollToHeading === "function") {
@@ -1005,11 +1138,11 @@ function sampleReadingAnchor() {
 	anchor = article && window.scrollY > 0 ? readingBlock() : undefined;
 }
 
-async function refreshReadingAnchor(visit?: unknown) {
+async function refreshReadingAnchor(visit?: unknown, sampled = false) {
 	anchorRefreshIntent?.abort();
 	if (resizing || !canRecordScroll()) return;
 	// Immediate fallback if rotation happens before entrance animations end.
-	sampleReadingAnchor();
+	if (!sampled) sampleReadingAnchor();
 	const entrances = entranceAnimations();
 	if (!entrances.length && document.fonts.status === "loaded") return;
 	const pending = watchScrollIntent(visit);

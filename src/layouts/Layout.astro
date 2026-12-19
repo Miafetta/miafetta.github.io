@@ -139,7 +139,7 @@ const siteLang = lang.replace("_", "-");
 		<link rel="apple-touch-icon" sizes="180x180" href={url("/favicon/apple-touch-icon.png")} />
 
 		<!-- Set the theme before the page is rendered to avoid a flash -->
-		<script is:inline define:vars={{DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, BANNER_HEIGHT_EXTEND, PAGE_WIDTH, configHue}}>
+		<script is:inline data-swup-ignore-script define:vars={{DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, BANNER_HEIGHT_EXTEND, PAGE_WIDTH, configHue}}>
 			let theme = DEFAULT_THEME;
 			let hue = configHue;
 			try {

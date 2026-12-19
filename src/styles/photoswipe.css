@@ -32,6 +32,25 @@
         @apply scale-90;
     }
 }
+.pswp__button--arrow {
+    @apply absolute! top-1/2! -mt-6! rounded-xl!;
+    & .pswp__icn {
+        @apply static! top-auto! left-auto! right-auto! m-0! w-7! h-7!;
+    }
+}
+.pswp__button--arrow--prev {
+    @apply left-4!;
+}
+.pswp__button--arrow--next {
+    @apply right-4!;
+}
+.pswp--one-slide .pswp__button--arrow,
+.pswp__button--arrow:disabled {
+    display: none !important;
+}
+.pswp:not(.pswp--zoom-allowed) .pswp__button--zoom {
+    display: none !important;
+}
 .pswp__button--zoom {
     @apply mr-2.5!;
 }

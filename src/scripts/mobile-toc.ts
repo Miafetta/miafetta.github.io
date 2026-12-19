@@ -19,6 +19,16 @@ function setupContents(button: HTMLButtonElement, dialog: HTMLDialogElement) {
 		offset: number;
 	} | null = null;
 	let session = 0;
+	let reopenPointer: number | null = null;
+	let ignoreReopenClick = false;
+
+	const isOverButton = (x: number, y: number) => {
+		if (button.hidden) return false;
+		const rect = button.getBoundingClientRect();
+		return (
+			x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+		);
+	};
 
 	const resetDrag = () => {
 		drag = null;
@@ -35,6 +45,7 @@ function setupContents(button: HTMLButtonElement, dialog: HTMLDialogElement) {
 
 	const closeNow = () => {
 		session++;
+		ignoreReopenClick = false;
 		resetDrag();
 		dialog.removeAttribute("data-shown");
 		setExpanded(false);
@@ -52,40 +63,26 @@ function setupContents(button: HTMLButtonElement, dialog: HTMLDialogElement) {
 	};
 	new MutationObserver(syncOpen).observe(dialog, { attributeFilter: ["open"] });
 
-	const dismiss = async (target?: HTMLAnchorElement) => {
+	const dismiss = async (target?: HTMLAnchorElement, immediate = false) => {
 		if (!dialog.hasAttribute("data-shown")) return;
+		if (immediate || reducedMotion.matches) {
+			closeNow();
+			if (target?.isConnected) target.click();
+			return;
+		}
 		const current = session;
 		dialog.removeAttribute("data-shown");
 		resetDrag();
 		// Keep the focus trap and page scroll lock through the exit transition.
 		// A page swap or a wider viewport may cancel it and discard the target.
-		if (!reducedMotion.matches) {
-			const animations = dialog.getAnimations();
-			await Promise.allSettled(
-				animations.map((animation) => animation.finished),
-			);
-		}
+		const animations = dialog.getAnimations();
+		await Promise.allSettled(animations.map((animation) => animation.finished));
 		if (session !== current) return;
 		closeNow();
 		if (target?.isConnected) target.click();
 	};
 
-	const desktop = window.matchMedia("(min-width: 1024px)");
-	const sync = () => {
-		button.hidden = desktop.matches || !document.querySelector("#toc a");
-		if (button.hidden && dialog.open) closeNow();
-	};
-	sync();
-	desktop.addEventListener("change", sync);
-	document.addEventListener("astro:after-swap", sync);
-	document.addEventListener("astro:before-swap", closeNow);
-	// Back and Forward between chapters do not replace the page. Dismiss the
-	// old highlight and release the scroll lock for the restored location.
-	window.addEventListener("popstate", () => {
-		if (dialog.open) void dismiss();
-	});
-
-	button.addEventListener("click", () => {
+	const openSheet = () => {
 		if (dialog.open || button.hidden) return;
 		const entries = document.querySelectorAll<HTMLAnchorElement>("#toc a");
 		if (!entries.length) return;
@@ -146,12 +143,129 @@ function setupContents(button: HTMLButtonElement, dialog: HTMLDialogElement) {
 		// A smooth scroll to the top can still have a frame queued after showModal.
 		// Hold the position used for the highlight, unless we already navigated.
 		requestAnimationFrame(() => {
-			if (session === opened) {
+			if (session === opened && Math.abs(window.scrollY - position) >= 1) {
 				window.scrollTo({ top: position, behavior: "instant" });
 			}
 		});
+	};
+
+	const reopen = () => {
+		if (button.hidden) return false;
+		if (dialog.open) {
+			if (dialog.hasAttribute("data-shown")) return false;
+			// Reverse the exit transition in place so we avoid a close + showModal restyle.
+			session++;
+			resetDrag();
+			setExpanded(true);
+			dialog.setAttribute("data-shown", "");
+			return true;
+		}
+		openSheet();
+		return dialog.open;
+	};
+
+	const desktop = window.matchMedia("(min-width: 1024px)");
+	const sync = () => {
+		button.hidden = desktop.matches || !document.querySelector("#toc a");
+		if (button.hidden) {
+			reopenPointer = null;
+			if (dialog.open) closeNow();
+		}
+	};
+	sync();
+	desktop.addEventListener("change", sync);
+	document.addEventListener("astro:after-swap", sync);
+	document.addEventListener("astro:before-swap", () => {
+		reopenPointer = null;
+		closeNow();
+	});
+	// Back and Forward between chapters do not replace the page. Dismiss the
+	// old highlight and release the scroll lock for the restored location.
+	window.addEventListener("popstate", () => {
+		if (dialog.open) void dismiss();
 	});
 
+	button.addEventListener("click", () => {
+		if (button.hidden) return;
+		if (dialog.open) {
+			if (!dialog.hasAttribute("data-shown")) reopen();
+			return;
+		}
+		openSheet();
+	});
+
+	window.addEventListener(
+		"pointerdown",
+		(event) => {
+			if (!event.isPrimary) return;
+			ignoreReopenClick = false;
+			reopenPointer = null;
+		},
+		{ capture: true },
+	);
+	window.addEventListener(
+		"keydown",
+		() => {
+			ignoreReopenClick = false;
+		},
+		{ capture: true },
+	);
+	dialog.addEventListener(
+		"pointerdown",
+		(event) => {
+			if (
+				!dialog.hasAttribute("data-shown") &&
+				event.isPrimary &&
+				event.button === 0 &&
+				isOverButton(event.clientX, event.clientY)
+			) {
+				reopenPointer = event.pointerId;
+			}
+		},
+		{ capture: true },
+	);
+	window.addEventListener(
+		"pointerup",
+		(event) => {
+			if (reopenPointer === null || event.pointerId !== reopenPointer) return;
+			reopenPointer = null;
+			if (isOverButton(event.clientX, event.clientY) && reopen()) {
+				ignoreReopenClick = true;
+			}
+		},
+		{ capture: true },
+	);
+	window.addEventListener(
+		"pointercancel",
+		(event) => {
+			if (event.pointerId === reopenPointer) reopenPointer = null;
+		},
+		{ capture: true },
+	);
+	window.addEventListener(
+		"click",
+		(event) => {
+			if (!ignoreReopenClick) return;
+			ignoreReopenClick = false;
+			if (event.detail > 0 || isOverButton(event.clientX, event.clientY)) {
+				event.preventDefault();
+				event.stopPropagation();
+			}
+		},
+		{ capture: true },
+	);
+
+	dialog.addEventListener(
+		"click",
+		(event) => {
+			if (!dialog.hasAttribute("data-shown")) {
+				event.preventDefault();
+				event.stopPropagation();
+				if (isOverButton(event.clientX, event.clientY)) reopen();
+			}
+		},
+		{ capture: true },
+	);
 	dialog.addEventListener("cancel", (event) => {
 		event.preventDefault();
 		void dismiss();
@@ -180,7 +294,11 @@ function setupContents(button: HTMLButtonElement, dialog: HTMLDialogElement) {
 			height: bounds.height,
 			offset: Math.max(0, bounds.bottom - window.innerHeight),
 		};
-		handle.setPointerCapture(event.pointerId);
+		try {
+			handle.setPointerCapture(event.pointerId);
+		} catch {
+			// Synthetic or detached pointers may reject capture without breaking drag.
+		}
 	});
 	handle.addEventListener("pointermove", (event) => {
 		if (!drag || event.pointerId !== drag.id) return;
@@ -194,14 +312,16 @@ function setupContents(button: HTMLButtonElement, dialog: HTMLDialogElement) {
 		if (!drag || event.pointerId !== drag.id) return;
 		const distance = event.clientY - drag.y;
 		const velocity = distance / Math.max(1, event.timeStamp - drag.time);
+		const y = Math.max(0, Math.min(drag.height, distance + drag.offset));
 		if (
 			distance >= Math.min(100, drag.height * 0.25) ||
 			(distance > 24 && velocity > 0.6)
 		) {
-			void dismiss();
+			void dismiss(undefined, y >= drag.height - 2);
 		} else {
 			resetDrag();
 		}
 	});
+	handle.addEventListener("pointercancel", resetDrag);
 	handle.addEventListener("lostpointercapture", resetDrag);
 }

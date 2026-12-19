@@ -86,7 +86,7 @@ import { i18n } from "../../i18n/translation";
 }
 
 :global(html.is-changing) .reading-controls,
-.reading-controls:has(+ #mobile-toc[open]) {
+.reading-controls:has(+ #mobile-toc[data-shown]) {
 	opacity: 0;
 }
 
