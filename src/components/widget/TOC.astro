@@ -228,7 +228,11 @@ class TableOfContents extends HTMLElement {
             // Preserve the previous position even when reduced motion makes scrolling instant.
             if (window.location.hash !== anchor.hash) {
                 const state = window.history.state;
-                window.history.pushState(state && { ...state, url: anchor.href }, "", anchor.hash);
+                window.history.pushState(
+                    state && { ...state, url: anchor.href, random: Math.random(), reading: undefined },
+                    "",
+                    anchor.hash,
+                );
             }
             document.dispatchEvent(new Event("toc:navigate"));
             heading.scrollIntoView({ behavior: "auto", block: "start" });

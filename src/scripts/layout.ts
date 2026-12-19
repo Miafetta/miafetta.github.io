@@ -226,9 +226,118 @@ function syncPageSidebarState() {
 document.addEventListener("astro:after-swap", syncNavbarSiteTitleTag);
 document.addEventListener("astro:after-swap", syncPageSidebarState);
 
+interface ReadingPosition {
+	hash: string;
+	width: number;
+	top: number;
+}
+
+interface PageTopScroll {
+	entryKey: string | null;
+	from: string;
+	fromHash: string;
+	top: number;
+}
+
+const MAX_ENTRY_SCROLL = 64;
+
 let swupHooksRegistered = false;
-let pageTopScroll: { from: string; top: number } | null = null;
+let pageTopScroll: PageTopScroll | null = null;
+let renderedUrl = location.pathname + location.search;
+let activeVisit: unknown = null;
+let activeRestoreIntent: AbortController | null = null;
+let anchorRefreshIntent: AbortController | null = null;
+const entryScroll = new Map<string, ReadingPosition>();
+const popstateReturns = new WeakMap<
+	object,
+	{ top?: number; cancelledTopScroll: boolean }
+>();
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+function currentUrl() {
+	return location.pathname + location.search;
+}
+
+function historyEntryKey() {
+	const state = history.state as { random?: unknown } | null;
+	if (typeof state?.random !== "number") return null;
+	return `${state.random}|${currentUrl()}${location.hash}`;
+}
+
+function rememberEntryScroll(key: string, reading: ReadingPosition) {
+	entryScroll.delete(key);
+	entryScroll.set(key, reading);
+	if (entryScroll.size > MAX_ENTRY_SCROLL) {
+		const oldest = entryScroll.keys().next().value;
+		if (oldest !== undefined) entryScroll.delete(oldest);
+	}
+}
+
+function canRecordScroll() {
+	return (
+		!resizing?.pending &&
+		!pageTopScroll &&
+		!activeVisit &&
+		!activeRestoreIntent &&
+		!document.documentElement.classList.contains("is-changing") &&
+		!document.documentElement.hasAttribute("data-restoring") &&
+		renderedUrl === currentUrl()
+	);
+}
+
+function snapshotReading(persistState = false) {
+	const reading: ReadingPosition = {
+		hash: location.hash,
+		width: window.innerWidth,
+		top: window.scrollY,
+	};
+	const key = historyEntryKey();
+	if (key) rememberEntryScroll(key, reading);
+	if (persistState) {
+		history.replaceState({ ...history.state, reading }, "");
+	}
+}
+
+function savedEntryScroll(): number | undefined {
+	const key = historyEntryKey();
+	const cached = key ? entryScroll.get(key) : undefined;
+	if (key && cached) rememberEntryScroll(key, cached);
+	const saved =
+		cached ?? (history.state?.reading as ReadingPosition | undefined);
+	if (
+		saved &&
+		saved.hash === location.hash &&
+		saved.width === window.innerWidth
+	) {
+		return saved.top;
+	}
+}
+
+function matchesPageTopScroll(visitUrl: string) {
+	if (!pageTopScroll) return false;
+	if (pageTopScroll.entryKey !== null) {
+		return (
+			pageTopScroll.entryKey !== "" &&
+			historyEntryKey() === pageTopScroll.entryKey
+		);
+	}
+	return (
+		pageTopScroll.from === visitUrl && pageTopScroll.fromHash === location.hash
+	);
+}
+
+function cancelPageTopScroll() {
+	if (!pageTopScroll) return false;
+	pageTopScroll = null;
+	// A zero-delta instant scrollTo(scrollY) can short-circuit without
+	// aborting an in-flight compositor smooth scroll. Apply a 1px non-zero
+	// instant step so the main thread commits a real scroll cancellation.
+	const y = window.scrollY;
+	if (y > 0) {
+		window.scrollTo({ top: Math.max(0, y - 1), behavior: "instant" });
+	}
+	return true;
+}
 
 function retainCodeStyle(page: Document) {
 	const style = page.querySelector('.expressive-code > link[rel="stylesheet"]');
@@ -258,7 +367,16 @@ function setupSwup() {
 			window.scrollY <= 0
 		)
 			return;
-		pageTopScroll = { from: visit.from.url, top: window.scrollY };
+		const fromEntryKey = visit.meta.fromEntryKey;
+		pageTopScroll = {
+			entryKey: typeof fromEntryKey === "string" ? fromEntryKey : null,
+			from: visit.from.url,
+			fromHash:
+				typeof visit.meta.fromHash === "string"
+					? visit.meta.fromHash
+					: (visit.from.hash ?? ""),
+			top: window.scrollY,
+		};
 		// This only animates the outgoing page. Its scroll range can shrink
 		// mid-flight, so let Swup reset the new page before it fades in.
 		window.scrollTo({ top: 0, behavior: "smooth" });
@@ -293,7 +411,13 @@ function setupSwup() {
 	// behavior as the TOC, without adding entries for repeated clicks.
 	window.swup.hooks.before("link:anchor", (_, { hash }) => {
 		if (hash !== location.hash && findHeading(hash)) {
-			history.pushState(history.state, "", hash);
+			if (canRecordScroll()) snapshotReading(true);
+			const state = history.state as Record<string, unknown> | null;
+			history.pushState(
+				state ? { ...state, reading: undefined } : state,
+				"",
+				hash,
+			);
 		}
 	});
 
@@ -303,24 +427,87 @@ function setupSwup() {
 		revealHeadingNavbar(hash);
 	});
 
-	window.swup.hooks.on("content:replace", () => {
+	window.swup.hooks.on("history:popstate", (visit) => {
+		// Stop the outgoing smooth scroll before Swup aborts or clears classes,
+		// commit scroll-behavior: auto before native restoration reads it, and
+		// preserve the original offset even if this popstate is queued.
+		document.documentElement.setAttribute("data-restoring", "");
+		void getComputedStyle(document.documentElement).scrollBehavior;
+		const top = matchesPageTopScroll(visit.to.url)
+			? pageTopScroll?.top
+			: undefined;
+		const cancelledTopScroll = cancelPageTopScroll();
+		popstateReturns.set(visit, { top, cancelledTopScroll });
+	});
+
+	window.swup.hooks.on("visit:abort", (visit) => {
+		anchorRefreshIntent?.abort();
+		if (activeVisit === visit) {
+			activeVisit = null;
+			document.documentElement.removeAttribute("data-restoring");
+		}
+		cancelPageTopScroll();
+		const intent = visit.meta.restoreIntent as AbortController | undefined;
+		intent?.abort();
+	});
+
+	window.swup.hooks.on("visit:fail", (visit) => {
+		anchorRefreshIntent?.abort();
+		if (activeVisit === visit) {
+			activeVisit = null;
+			document.documentElement.removeAttribute("data-restoring");
+		}
+		const intent = visit.meta.restoreIntent as AbortController | undefined;
+		intent?.abort();
+	});
+
+	window.swup.hooks.on("content:replace", (visit) => {
+		renderedUrl = visit.to.url;
 		initKatexScrollbars();
 		syncPageSidebarState();
 	});
 	window.swup.hooks.on("visit:start", (visit) => {
-		// Back can arrive while the old native scroll is still running. Stop
-		// it before the browser restores history, then use the original offset.
-		if (visit.history.popstate && pageTopScroll?.from === visit.to.url) {
-			visit.meta.returnTop = pageTopScroll.top;
-			window.scrollTo({ top: window.scrollY, behavior: "instant" });
+		activeVisit = visit;
+		if (visit.history.popstate) {
+			document.documentElement.setAttribute("data-restoring", "");
+			const pending = popstateReturns.get(visit);
+			popstateReturns.delete(visit);
+			const cancelledFromVisit = cancelPageTopScroll();
+			const returnTop = pending?.top ?? savedEntryScroll();
+			if (typeof returnTop === "number") visit.meta.returnTop = returnTop;
+			if (pending?.cancelledTopScroll || cancelledFromVisit) {
+				visit.meta.cancelledTopScroll = true;
+			}
+			activeRestoreIntent?.abort();
+			const intent = watchScrollIntent(visit);
+			activeRestoreIntent = intent;
+			intent.signal.addEventListener("abort", () => {
+				if (activeRestoreIntent === intent) activeRestoreIntent = null;
+			});
+			visit.meta.restoreIntent = intent;
+		} else {
+			document.documentElement.removeAttribute("data-restoring");
+			// Capture outgoing entry identity and offset before Swup pushes the
+			// next history record, even when scrollend has not fired yet.
+			if (renderedUrl === currentUrl()) {
+				visit.meta.fromEntryKey = historyEntryKey();
+				visit.meta.fromHash = location.hash;
+				if (!resizing?.pending && !pageTopScroll) {
+					snapshotReading(true);
+				}
+			} else {
+				visit.meta.fromEntryKey = "";
+			}
+			cancelPageTopScroll();
+			activeRestoreIntent?.abort();
 		}
-		pageTopScroll = null;
 		// Keep enough document height for Swup's scroll restoration.
 		document.getElementById("page-height-extend")?.classList.remove("hidden");
 		document.getElementById("toc-wrapper")?.classList.add("toc-not-ready");
 	});
 
 	window.swup.hooks.on("visit:end", (visit) => {
+		if (activeVisit === visit) activeVisit = null;
 		void initCodeVisibility();
 		document.getElementById("page-height-extend")?.classList.add("hidden");
 		document.getElementById("toc-wrapper")?.classList.remove("toc-not-ready");
@@ -328,12 +515,35 @@ function setupSwup() {
 		// WebKit may finish scrolling before Swup processes a queued Back.
 		if (pageTopScroll) scheduleScroll();
 		const top = visit.meta.returnTop;
+		const cancelledTopScroll = visit.meta.cancelledTopScroll === true;
+		const intent = visit.meta.restoreIntent as AbortController | undefined;
 		if (visit.history.popstate) {
 			requestAnimationFrame(() => {
-				if (window.swup?.visit !== visit) return;
-				if (typeof top === "number")
+				if (window.swup?.visit !== visit) {
+					intent?.abort();
+					return;
+				}
+				const aborted = intent?.signal.aborted === true;
+				intent?.abort();
+				if (!aborted && typeof top === "number") {
+					if (
+						cancelledTopScroll &&
+						Math.abs(window.scrollY - top) < 1 &&
+						top > 0
+					) {
+						window.scrollTo({
+							top: Math.max(0, top - 1),
+							behavior: "instant",
+						});
+					}
 					window.scrollTo({ top, behavior: "instant" });
-				revealRestoredHeading();
+					lastScrollTop = window.scrollY;
+					travel = 0;
+				}
+				scrollFunction();
+				if (!aborted) revealRestoredHeading();
+				document.documentElement.removeAttribute("data-restoring");
+				void refreshReadingAnchor(visit);
 			});
 		}
 		if (typeof visit.meta.scrollToHeading === "function") {
@@ -540,17 +750,27 @@ function findHeading(hash: string) {
 
 // Start listening as soon as the destination is known. Input during the
 // entrance is just as important as input while waiting for fonts.
-function watchScrollIntent() {
+function watchScrollIntent(visit?: unknown) {
 	const pending = new AbortController();
+	const abort = (event: Event) => {
+		if (
+			visit &&
+			event.type === "swup:visit:start" &&
+			(event as CustomEvent<{ visit?: unknown }>).detail?.visit === visit
+		)
+			return;
+		pending.abort();
+	};
 	for (const event of [
 		"pointerdown",
 		"keydown",
 		"wheel",
 		"touchstart",
+		"touchmove",
 		"popstate",
 		"swup:visit:start",
 	]) {
-		window.addEventListener(event, () => pending.abort(), {
+		window.addEventListener(event, abort, {
 			signal: pending.signal,
 			passive: true,
 		});
@@ -609,8 +829,8 @@ function headingOffset(heading: HTMLElement) {
 function readingBlock() {
 	// Sample just below the navbar, at a similar height in both orientations.
 	const bar = navbar?.offsetHeight ?? 0;
-	// A point in a paragraph margin can hit the surrounding section.
-	for (const y of [bar * 1.5, bar * 2]) {
+	// A point in a paragraph or heading margin can hit the surrounding section.
+	for (const y of [bar * 1.5, bar * 2, bar * 2.5, bar * 3]) {
 		const element = document
 			.elementFromPoint(window.innerWidth / 2, y)
 			?.closest(
@@ -622,6 +842,55 @@ function readingBlock() {
 }
 
 let anchor: { element: Element; top?: number; restoredY?: number } | undefined;
+
+function entranceAnimations() {
+	return Array.from(
+		document.querySelectorAll("main, #content-wrapper, .custom-md"),
+	).flatMap((element) =>
+		element
+			.getAnimations()
+			.filter((animation) => animation.playState === "running"),
+	);
+}
+
+function sampleReadingAnchor() {
+	const article = document.getElementById("post-container");
+	const heading = findHeading(location.hash);
+	if (heading && Math.abs(headingOffset(heading)) < 2) {
+		anchor = { element: heading };
+		return;
+	}
+	anchor = article && window.scrollY > 0 ? readingBlock() : undefined;
+}
+
+async function refreshReadingAnchor(visit?: unknown) {
+	anchorRefreshIntent?.abort();
+	if (resizing || !canRecordScroll()) return;
+	// Immediate fallback if rotation happens before entrance animations end.
+	sampleReadingAnchor();
+	const entrances = entranceAnimations();
+	if (!entrances.length && document.fonts.status === "loaded") return;
+	const pending = watchScrollIntent(visit);
+	anchorRefreshIntent = pending;
+	window.addEventListener("resize", () => pending.abort(), {
+		signal: pending.signal,
+		passive: true,
+	});
+	pending.signal.addEventListener("abort", () => {
+		if (anchorRefreshIntent === pending) anchorRefreshIntent = null;
+	});
+	await Promise.allSettled([
+		document.fonts.ready,
+		...entrances.map((animation) => animation.finished),
+	]);
+	if (pending.signal.aborted) return;
+	await new Promise(requestAnimationFrame);
+	if (pending.signal.aborted) return;
+	pending.abort();
+	if (visit && window.swup?.visit !== visit) return;
+	if (resizing || !canRecordScroll()) return;
+	sampleReadingAnchor();
+}
 // A jump into skipped code may expose only the placeholder at scrollend.
 // Once that block renders, remember the visible line for the next rotation.
 document.addEventListener(
@@ -719,19 +988,11 @@ async function restoreAfterResize() {
 window.addEventListener("resize", restoreAfterResize);
 
 document.addEventListener("scrollend", () => {
-	if (resizing?.pending) return;
-	if (document.documentElement.classList.contains("is-changing")) return;
+	if (!canRecordScroll()) return;
 	// Some engines reload at the top or at the fragment after the reader
 	// moved on. Keep the settled position on that history entry only.
 	const article = document.getElementById("post-container");
-	if (article) {
-		const reading = {
-			hash: location.hash,
-			width: window.innerWidth,
-			top: window.scrollY,
-		};
-		history.replaceState({ ...history.state, reading }, "");
-	}
+	snapshotReading(true);
 	// Only follow a fragment still aligned at the end of the scroll.
 	const heading = findHeading(location.hash);
 	if (heading && Math.abs(headingOffset(heading)) < 2) {
@@ -748,12 +1009,16 @@ document.addEventListener("scrollend", () => {
 		!anchor.element.isConnected
 	) {
 		anchor = article && window.scrollY > 0 ? readingBlock() : undefined;
+		if (anchor && entranceAnimations().length) {
+			void refreshReadingAnchor();
+		}
 	}
 });
 function interruptReadingScroll() {
 	// Input can arrive after the viewport changes but before resize fires.
 	// The next scrollend will sample the reader's new position.
 	anchor = undefined;
+	anchorRefreshIntent?.abort();
 	resizing?.intent.abort();
 	finishHeadingScroll();
 }
@@ -795,6 +1060,7 @@ function initScrollPosition() {
 					window.scrollTo({ top: reading.top, behavior: "instant" });
 				}
 				revealRestoredHeading();
+				void refreshReadingAnchor();
 			});
 		},
 		{ once: true },
@@ -803,13 +1069,14 @@ function initScrollPosition() {
 initScrollPosition();
 document.addEventListener("astro:before-swap", () => {
 	anchor = undefined;
+	anchorRefreshIntent?.abort();
 	releaseOverlayHold();
 	finishHeadingScroll();
 	navbar?.classList.remove("toc-pinned");
 	// History visits skip Swup's transition classes. Let the browser restore
 	// the destination before revealing its controls in the next frame.
 	const root = document.documentElement;
-	if (root.classList.contains("is-changing")) return;
+	if (root.classList.contains("is-changing") || activeVisit) return;
 	root.setAttribute("data-restoring", "");
 	requestAnimationFrame(() => {
 		scrollFunction();
@@ -828,6 +1095,7 @@ function scrollFunction() {
 		document.body.scrollTop,
 		document.documentElement.scrollTop,
 	);
+	if (canRecordScroll()) snapshotReading(false);
 	const bannerHeight = window.innerHeight * (BANNER_HEIGHT_HOME / 100);
 	const backToTopThreshold = mobile.matches
 		? window.innerWidth * 0.75
