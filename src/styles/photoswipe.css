@@ -44,6 +44,9 @@
 .pswp__button--arrow--next {
     @apply right-4!;
 }
+.pswp:not([data-arrow-gutters][data-image-fits]) .pswp__button--arrow {
+    visibility: hidden !important;
+}
 .pswp--one-slide .pswp__button--arrow,
 .pswp__button--arrow:disabled {
     display: none !important;

@@ -2,6 +2,7 @@ import "./navbar";
 import "./mobile-toc";
 import "./code-copy";
 import fallbackFontsCssUrl from "../styles/fonts-fallback.css?url";
+import { restoreArticleSections } from "./article-visibility";
 import { setupGithubCards } from "./github-cards";
 import { setupPhotoSwipe } from "./lightbox";
 import { setupMarkdownImageLayout } from "./markdown-images";
@@ -51,16 +52,13 @@ interface CodeHeightCacheEntry {
 	articleWidth: number;
 	viewportWidth: number;
 	heights: number[];
+	fonts: Promise<FontFaceSet>;
 }
 
 const MAX_CODE_HEIGHT_CACHE = 16;
 const codeHeightCache = new Map<string, CodeHeightCacheEntry>();
-let preAppliedCodeHeights: {
-	url: string;
-	articleWidth: number;
-	viewportWidth: number;
-	count: number;
-} | null = null;
+const touch = window.matchMedia("(hover: none)");
+const canSizeBlocks = CSS.supports("contain-intrinsic-block-size", "1px");
 
 function rememberCodeHeights(url: string, entry: CodeHeightCacheEntry) {
 	codeHeightCache.delete(url);
@@ -81,33 +79,68 @@ function hasActiveCodeStyle(): boolean {
 	return false;
 }
 
-function preApplyCodeHeights(page: Document, url: string) {
-	preAppliedCodeHeights = null;
-	if (
-		!window.matchMedia("(hover: none)").matches ||
-		!CSS.supports("contain-intrinsic-block-size", "1px") ||
-		document.fonts.status !== "loaded" ||
-		!hasActiveCodeStyle()
-	)
-		return;
-	const cached = codeHeightCache.get(url);
-	if (!cached || cached.viewportWidth !== window.innerWidth) return;
-	const blocks = page.querySelectorAll<HTMLElement>(
-		".custom-md .expressive-code",
-	);
-	if (!blocks.length || blocks.length !== cached.heights.length) return;
-	rememberCodeHeights(url, cached);
+function applyCodeHeights(blocks: NodeListOf<HTMLElement>, heights: number[]) {
 	blocks.forEach((block, i) => {
-		const height = cached.heights[i];
+		const height = heights[i];
 		if (!height || block.querySelector("details")) return;
 		block.style.containIntrinsicBlockSize = `${height}px`;
 		block.style.contentVisibility = "auto";
 	});
-	preAppliedCodeHeights = {
-		url,
-		articleWidth: cached.articleWidth,
-		viewportWidth: cached.viewportWidth,
-		count: blocks.length,
+}
+
+function measureCodeHeights(blocks: NodeListOf<HTMLElement>) {
+	restoreArticleSections();
+	// A change in text width can rewrap every line, even offscreen.
+	for (const block of blocks) block.style.contentVisibility = "";
+	const heights = Array.from(blocks, (b) => b.getBoundingClientRect().height);
+	applyCodeHeights(blocks, heights);
+	return heights;
+}
+
+function preApplyCodeHeights(page: Document, url: string) {
+	const cached = codeHeightCache.get(url);
+	if (
+		!cached ||
+		!touch.matches ||
+		!canSizeBlocks ||
+		cached.viewportWidth !== window.innerWidth ||
+		document.fonts.status !== "loaded" ||
+		cached.fonts !== document.fonts.ready ||
+		!hasActiveCodeStyle()
+	)
+		return;
+	const blocks = page.querySelectorAll<HTMLElement>(
+		".custom-md .expressive-code",
+	);
+	if (!blocks.length || blocks.length !== cached.heights.length) return;
+	applyCodeHeights(blocks, cached.heights);
+	return cached;
+}
+
+// Skip offscreen syntax as soon as Swup has installed the article and its CSS,
+// before the entrance changes the root classes. Cache only after the visit ends.
+function primeCodeVisibility(cached?: CodeHeightCacheEntry) {
+	if (!touch.matches || !canSizeBlocks || !hasActiveCodeStyle()) return;
+	const article = document.querySelector(".custom-md");
+	const blocks = article?.querySelectorAll<HTMLElement>(".expressive-code");
+	if (!article || !blocks?.length) return;
+	const articleWidth = article.getBoundingClientRect().width;
+	if (!articleWidth) return;
+	if (
+		cached &&
+		cached.articleWidth === articleWidth &&
+		cached.viewportWidth === window.innerWidth &&
+		cached.fonts === document.fonts.ready &&
+		cached.heights.length === blocks.length
+	)
+		return cached;
+	const heights = measureCodeHeights(blocks);
+	if (document.fonts.status !== "loaded") return;
+	return {
+		articleWidth,
+		viewportWidth: window.innerWidth,
+		heights,
+		fonts: document.fonts.ready,
 	};
 }
 
@@ -129,17 +162,11 @@ function cleanupCodeVisibility() {
 // Keep offscreen syntax highlighting out of the paint work for touch controls.
 // Measure before enabling skipping so anchors and scroll restoration still use
 // the full article height, including wrapped lines.
-async function initCodeVisibility() {
+async function initCodeVisibility(preApplied?: CodeHeightCacheEntry) {
 	cleanupCodeVisibility();
 	const pageUrl = renderedUrl;
-	const preApplied = preAppliedCodeHeights;
-	preAppliedCodeHeights = null;
 	const run = codeVisibilityRun;
-	if (
-		!window.matchMedia("(hover: none)").matches ||
-		!CSS.supports("contain-intrinsic-block-size", "1px")
-	)
-		return;
+	if (!touch.matches || !canSizeBlocks) return;
 	const article = document.querySelector(".custom-md");
 	const blocks = article?.querySelectorAll<HTMLElement>(".expressive-code");
 	if (!article || !blocks?.length) return;
@@ -179,30 +206,14 @@ async function initCodeVisibility() {
 		return;
 
 	const reusedPreApplied =
-		preApplied !== null &&
-		preApplied.url === pageUrl &&
+		preApplied !== undefined &&
+		preApplied.fonts === document.fonts.ready &&
 		preApplied.viewportWidth === window.innerWidth &&
-		preApplied.count === blocks.length &&
+		preApplied.heights.length === blocks.length &&
 		hasActiveCodeStyle();
 	let measured = reusedPreApplied;
 	let width = reusedPreApplied ? preApplied.articleWidth : 0;
-	const measure = () => {
-		codeMeasureFrame = 0;
-		if (
-			run !== codeVisibilityRun ||
-			!article.isConnected ||
-			pageUrl !== renderedUrl
-		)
-			return;
-		// A change in text width can rewrap every line, even offscreen.
-		for (const block of blocks) block.style.contentVisibility = "";
-		const heights = Array.from(blocks, (b) => b.getBoundingClientRect().height);
-		blocks.forEach((block, i) => {
-			if (!heights[i] || block.querySelector("details")) return;
-			block.style.containIntrinsicBlockSize = `${heights[i]}px`;
-			block.style.contentVisibility = "auto";
-		});
-		measured = true;
+	const save = (heights: number[]) => {
 		if (
 			width > 0 &&
 			pageUrl === renderedUrl &&
@@ -216,8 +227,22 @@ async function initCodeVisibility() {
 				articleWidth: width,
 				viewportWidth: window.innerWidth,
 				heights,
+				fonts: document.fonts.ready,
 			});
 		}
+	};
+	if (reusedPreApplied) save(preApplied.heights);
+	const measure = () => {
+		codeMeasureFrame = 0;
+		if (
+			run !== codeVisibilityRun ||
+			!article.isConnected ||
+			pageUrl !== renderedUrl
+		)
+			return;
+		const heights = measureCodeHeights(blocks);
+		measured = true;
+		save(heights);
 	};
 	const scheduleMeasure = () => {
 		if (
@@ -281,9 +306,12 @@ async function initCodeVisibility() {
 			scheduleMeasure();
 		});
 	};
-	codeObserver = new ResizeObserver(([{ contentRect }]) => {
-		if (!contentRect.width || contentRect.width === width) return;
-		width = contentRect.width;
+	codeObserver = new ResizeObserver(() => {
+		// Match the cache's coordinate space. ResizeObserver's contentRect
+		// can round the same fractional width differently on mobile.
+		const nextWidth = article.getBoundingClientRect().width;
+		if (!nextWidth || nextWidth === width) return;
+		width = nextWidth;
 		scheduleMeasure();
 	});
 	codeObserver.observe(article);
@@ -611,11 +639,7 @@ function setupSwup() {
 	setupPhotoSwipe();
 	setupMarkdownImageLayout(window.swup);
 
-	window.swup.hooks.on("link:click", () => {
-		// Remove the delay for the first time page load.
-		document.documentElement.style.setProperty("--content-delay", "0ms");
-		scrollFunction();
-	});
+	window.swup.hooks.on("link:click", scrollFunction);
 
 	// Start after Swup saves the outgoing position. Archive filters use the
 	// fragment for state, but ordinary fragments have their own destination.
@@ -646,12 +670,19 @@ function setupSwup() {
 	// Keep the stylesheet from the first page too. Otherwise the first Back
 	// can restore the scroll offset while WebKit is still loading the article.
 	retainCodeStyle(document);
+	const visitHeights = new WeakMap<object, CodeHeightCacheEntry | undefined>();
 	window.swup.hooks.before(
 		"content:replace",
-		({ to }) => {
+		(visit) => {
+			const { to } = visit;
 			if (to.document) {
+				// Only direct loads use the initial delay. Set it on the detached
+				// wrapper so a link click never restyles the outgoing document.
+				to.document
+					.getElementById("content-wrapper")
+					?.style.setProperty("--content-delay", "0ms");
 				retainCodeStyle(to.document);
-				preApplyCodeHeights(to.document, to.url);
+				visitHeights.set(visit, preApplyCodeHeights(to.document, to.url));
 			}
 		},
 		{ priority: -1 },
@@ -705,7 +736,6 @@ function setupSwup() {
 	});
 
 	window.swup.hooks.on("visit:abort", (visit) => {
-		preAppliedCodeHeights = null;
 		anchorRefreshIntent?.abort();
 		if (activeVisit === visit) {
 			activeVisit = null;
@@ -717,7 +747,6 @@ function setupSwup() {
 	});
 
 	window.swup.hooks.on("visit:fail", (visit) => {
-		preAppliedCodeHeights = null;
 		anchorRefreshIntent?.abort();
 		if (activeVisit === visit) {
 			activeVisit = null;
@@ -729,8 +758,8 @@ function setupSwup() {
 
 	window.swup.hooks.on("content:replace", (visit) => {
 		renderedUrl = visit.to.url;
+		visitHeights.set(visit, primeCodeVisibility(visitHeights.get(visit)));
 		initKatexScrollbars();
-		syncPageSidebarState();
 	});
 	window.swup.hooks.on("visit:start", (visit) => {
 		activeVisit = visit;
@@ -774,7 +803,8 @@ function setupSwup() {
 
 	window.swup.hooks.on("visit:end", (visit) => {
 		if (activeVisit === visit) activeVisit = null;
-		void initCodeVisibility();
+		if (visit.to.url === renderedUrl)
+			void initCodeVisibility(visitHeights.get(visit));
 		document.getElementById("page-height-extend")?.classList.add("hidden");
 		document.getElementById("toc-wrapper")?.classList.remove("toc-not-ready");
 		scrollFunction();
@@ -830,15 +860,7 @@ function setupSwup() {
 if (window.swup?.hooks) {
 	setupSwup();
 } else {
-	let swupWaitAttempts = 0;
-	const swupWait = window.setInterval(() => {
-		if (window.swup?.hooks) {
-			window.clearInterval(swupWait);
-			setupSwup();
-		} else if (++swupWaitAttempts >= 200) {
-			window.clearInterval(swupWait);
-		}
-	}, 50);
+	document.addEventListener("swup:enable", setupSwup, { once: true });
 }
 
 const backToTopBtn = document.getElementById("back-to-top-btn");

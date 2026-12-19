@@ -628,6 +628,32 @@ def check_sheet(browser, base, motion):
     page.wait_for_function("scrollY < 1")
     expect(back).to_have_js_property("inert", True)
     assert abs(trigger.bounding_box()["y"] - initial_y) < 1
+
+    # A canceled open and external [open] removal must undo both the native
+    # modal and the temporary offscreen styles before the next interaction.
+    if motion == "reduce":
+        page.evaluate("document.fonts.ready")
+        sections = page.locator(".custom-md > section")
+        before = sections.evaluate_all("nodes => nodes.map(s => s.getAttribute('style'))")
+        if sheet.evaluate("d => 'onbeforetoggle' in d"):
+            sheet.evaluate("""d => d.addEventListener('beforetoggle',
+                e => e.preventDefault(), {once: true})""")
+            trigger.evaluate("b => b.click()")
+            expect(sheet).to_be_hidden()
+            expect(trigger).to_have_attribute("aria-expanded", "false")
+            assert sections.evaluate_all("nodes => nodes.map(s => s.getAttribute('style'))") == before
+        trigger.evaluate("b => b.click()")
+        assert sheet.evaluate("d => d.matches(':modal')")
+        if page.evaluate("""CSS.supports('contain-intrinsic-block-size', '1px') &&
+                            CSS.supports('content-visibility', 'hidden')"""):
+            assert sections.evaluate_all("nodes => nodes.some(s => s.style.contentVisibility === 'hidden')")
+        sheet.evaluate("d => d.removeAttribute('open')")
+        expect(trigger).to_have_attribute("aria-expanded", "false")
+        assert sheet.evaluate("d => !d.open && !d.matches(':modal')")
+        assert not page.evaluate("document.documentElement.hasAttribute('data-mobile-toc-open')")
+        assert sections.evaluate_all("nodes => nodes.map(s => s.getAttribute('style'))") == before
+        trigger.focus()
+        expect(trigger).to_be_focused()
     assert not errors, errors
     page.context.close()
 

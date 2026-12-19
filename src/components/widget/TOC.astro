@@ -88,6 +88,7 @@ class TableOfContents extends HTMLElement {
     tocEl: HTMLElement | null = null;
     visibleClass = "visible";
     observer: IntersectionObserver;
+    desktop = window.matchMedia("(min-width: 1024px)");
     anchorNavTarget: HTMLElement | null = null;
     headingIdxMap = new Map<string, number>();
     headings: HTMLElement[] = [];
@@ -106,6 +107,7 @@ class TableOfContents extends HTMLElement {
     };
 
     markVisibleSection = (entries: IntersectionObserverEntry[]) => {
+        if (!this.desktop.matches) return;
         entries.forEach((entry) => {
             const id = entry.target.children[0]?.getAttribute("id");
             const idx = id ? this.headingIdxMap.get(id) : undefined;
@@ -190,8 +192,7 @@ class TableOfContents extends HTMLElement {
         for (let i = 0; i < this.sections.length; i++) {
             const section = this.sections[i];
             if (!section) continue;
-            let offsetTop = section.getBoundingClientRect().top;
-            let offsetBottom = section.getBoundingClientRect().bottom;
+            const { top: offsetTop, bottom: offsetBottom } = section.getBoundingClientRect();
 
             if (this.isInRange(offsetTop, 0, window.innerHeight)
                 || this.isInRange(offsetBottom, 0, window.innerHeight)
@@ -223,7 +224,7 @@ class TableOfContents extends HTMLElement {
         const idx = this.headingIdxMap.get(id);
         if (idx !== undefined) {
             const heading = this.headings[idx];
-            this.anchorNavTarget = heading;
+            this.anchorNavTarget = this.desktop.matches ? heading : null;
             event.preventDefault();
             // Preserve the previous position even when reduced motion makes scrolling instant.
             if (window.location.hash !== anchor.hash) {
@@ -283,6 +284,18 @@ class TableOfContents extends HTMLElement {
         }
         this.active = new Array(this.tocEntries.length).fill(false);
 
+        // Mobile uses the same links and navigation handler, but has no
+        // sidebar indicator to position or scroll during article updates.
+        this.desktop.addEventListener("change", this.syncIndicator);
+        this.syncIndicator();
+    };
+
+    syncIndicator = () => {
+        this.observer.disconnect();
+        cancelAnimationFrame(this.updateFrame);
+        this.anchorNavTarget = null;
+        this.active.fill(false);
+        if (!this.desktop.matches) return;
         this.sections.forEach((section) => {
             if (section) this.observer.observe(section);
         });
@@ -294,6 +307,7 @@ class TableOfContents extends HTMLElement {
     disconnectedCallback() {
         cancelAnimationFrame(this.initFrame);
         cancelAnimationFrame(this.updateFrame);
+        this.desktop.removeEventListener("change", this.syncIndicator);
         this.observer.disconnect();
         this.tocEl?.removeEventListener("click", this.handleAnchorClick, { capture: true });
     };

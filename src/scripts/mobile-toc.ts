@@ -1,3 +1,8 @@
+import {
+	restoreArticleSections,
+	suspendOffscreenSections,
+} from "./article-visibility";
+
 // One persistent dialog. Copy only the rendered links so numbering and nesting
 // stay in sync with the desktop TOC without a second scroll observer.
 const trigger = document.querySelector<HTMLButtonElement>(
@@ -49,8 +54,15 @@ function setupContents(button: HTMLButtonElement, dialog: HTMLDialogElement) {
 		resetDrag();
 		dialog.removeAttribute("data-shown");
 		setExpanded(false);
-		dialog.close();
-		list.replaceChildren();
+		try {
+			// Some engines retain the modal top layer after external removal
+			// of [open]. Native close() needs the attribute to release it.
+			if (!dialog.open && dialog.matches(":modal")) dialog.open = true;
+			dialog.close();
+		} finally {
+			restoreArticleSections();
+			list.replaceChildren();
+		}
 	};
 
 	// Native close() and direct changes to open can bypass our dismiss handler.
@@ -90,15 +102,16 @@ function setupContents(button: HTMLButtonElement, dialog: HTMLDialogElement) {
 		session++;
 		const opened = session;
 		let current = 0;
-		const links = Array.from(entries, (source, index) => {
+		const threshold = window.innerHeight * 0.25;
+		for (const [index, source] of entries.entries()) {
 			const heading = document.getElementById(
 				decodeURIComponent(source.hash.slice(1)),
 			);
-			if (
-				heading &&
-				heading.getBoundingClientRect().top <= window.innerHeight * 0.25
-			)
-				current = index;
+			if (!heading) continue;
+			if (heading.getBoundingClientRect().top > threshold) break;
+			current = index;
+		}
+		const links = Array.from(entries, (source) => {
 			const link = source.cloneNode(true) as HTMLAnchorElement;
 			// Use the article's own numbering in the badge, once per row.
 			const number = link.dataset.number;
@@ -124,6 +137,7 @@ function setupContents(button: HTMLButtonElement, dialog: HTMLDialogElement) {
 			return link;
 		});
 		links[current].setAttribute("aria-current", "location");
+		suspendOffscreenSections();
 		list.replaceChildren(...links);
 		setExpanded(true);
 		try {

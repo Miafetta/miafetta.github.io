@@ -33,6 +33,8 @@ class MouseEvent {
 }
 const anchor = new Anchor();
 const wrapper = new Element();
+const desktop = new Element();
+desktop.matches = true;
 const heading = new Element();
 heading.parentElement = new Element();
 heading.scrollIntoView = options => {
@@ -53,7 +55,7 @@ runInNewContext(ts.transpileModule(script, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
 }).outputText, {
     HTMLElement: Element, HTMLAnchorElement: Anchor, MouseEvent, Event, document,
-    window: { location: { hash: "" }, history: { pushState: (...args) => history.push(args) } },
+    window: { location: { hash: "" }, history: { pushState: (...args) => history.push(args) }, matchMedia: () => desktop },
     customElements: { get: () => undefined, define: (_, value) => { Toc = value; } },
     IntersectionObserver: class { observe() {} disconnect() {} },
     requestAnimationFrame: fn => { frames.set(++frameId, fn); return frameId; },
@@ -90,6 +92,16 @@ toc.update();
 toc.update();
 flush();
 assert.equal(updates, 1, "Updates in one frame must be coalesced");
+desktop.matches = false;
+const breakpoint = listeners.find(l => l.target === desktop && l.type === "change");
+breakpoint.handler();
+toc.markVisibleSection([]);
+flush();
+assert.equal(updates, 1, "A hidden desktop TOC must not track article layout");
+desktop.matches = true;
+breakpoint.handler();
+flush();
+assert.equal(updates, 2, "A visible sidebar must resume following the reader");
 toc.update();
 toc.disconnectedCallback();
 assert.equal(listeners.length, 0, "Disconnect must remove capture listeners");

@@ -144,7 +144,9 @@ import { i18n } from "../../i18n/translation";
 	border: none;
 	background: transparent;
 	pointer-events: auto;
-	transform: translateY(100%);
+	/* Move the shadow past the viewport before native close() runs. */
+	--toc-shadow-blur: 30px;
+	transform: translateY(calc(100% + 1.5 * var(--toc-shadow-blur)));
 	transition: transform 210ms cubic-bezier(0.4, 0, 0.8, 0.55);
 }
 #mobile-toc::backdrop {
@@ -170,7 +172,7 @@ import { i18n } from "../../i18n/translation";
 	max-height: min(72dvh, 46rem);
 	border-radius: var(--radius-large);
 	background: var(--card-bg);
-	box-shadow: 0 8px 30px rgb(0 0 0 / 0.14);
+	box-shadow: 0 8px var(--toc-shadow-blur) rgb(0 0 0 / 0.14);
 	padding-bottom: 0.75rem;
 	overflow: hidden;
 }
