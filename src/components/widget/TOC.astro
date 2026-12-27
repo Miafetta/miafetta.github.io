@@ -236,6 +236,18 @@ class TableOfContents extends HTMLElement {
                 );
             }
             document.dispatchEvent(new Event("toc:navigate"));
+            // Start the next Tab inside this section, without a second focus scroll.
+            if (!heading.hasAttribute("tabindex")) {
+                heading.tabIndex = -1;
+                heading.addEventListener("blur", () => heading.removeAttribute("tabindex"), { once: true });
+            }
+            // Keep the next Tab on this permalink even when WebKit skips ordinary links.
+            const permalink = heading.querySelector<HTMLAnchorElement>("a.anchor:not([tabindex])");
+            if (permalink) {
+                permalink.tabIndex = 0;
+                heading.addEventListener("blur", () => permalink.removeAttribute("tabindex"), { once: true });
+            }
+            heading.focus({ preventScroll: true });
             heading.scrollIntoView({ behavior: "auto", block: "start" });
         } else {
             this.anchorNavTarget = null;

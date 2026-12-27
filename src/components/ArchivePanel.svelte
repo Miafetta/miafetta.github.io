@@ -3,8 +3,6 @@ import type { PostForList as Post } from "@utils/content-utils";
 import { flushSync, onMount } from "svelte";
 
 interface Props {
-	tags?: string[];
-	categories?: string[];
 	sortedPosts?: Post[];
 	postUrlPrefix: string;
 	labels: {
@@ -18,17 +16,11 @@ interface Group {
 	posts: Post[];
 }
 
-let {
-	tags = [],
-	categories = [],
-	sortedPosts = [],
-	postUrlPrefix,
-	labels,
-}: Props = $props();
+let { sortedPosts = [], postUrlPrefix, labels }: Props = $props();
 
-let selectedTags = $state<string[] | null>(null);
-let selectedCategories = $state<string[] | null>(null);
-let uncategorized = $state<string | null>(null);
+let selectedTags = $state<string[]>([]);
+let selectedCategories = $state<string[]>([]);
+let uncategorized = $state(false);
 
 function formatTag(tagList: string[]) {
 	return tagList.map((t) => `#${t}`).join(" ");
@@ -42,7 +34,7 @@ function buildGroups(
 	posts: Post[],
 	activeTags: string[],
 	activeCategories: string[],
-	showUncategorized: string | null,
+	showUncategorized: boolean,
 ): Group[] {
 	let filteredPosts: Post[] = posts;
 
@@ -86,23 +78,17 @@ function buildGroups(
 const groups = $derived(
 	buildGroups(
 		sortedPosts,
-		selectedTags ?? tags,
-		selectedCategories ?? categories,
+		selectedTags,
+		selectedCategories,
 		uncategorized,
 	).sort((a, b) => b.year - a.year),
 );
 
 function syncFilters() {
-	// A regular fragment such as #swup-container must not clear a legacy filter.
-	const filters = new URLSearchParams(location.hash.slice(1));
-	const params = ["tag", "category", "uncategorized"].some((key) =>
-		filters.has(key),
-	)
-		? filters
-		: new URLSearchParams(location.search);
-	selectedTags = params.getAll("tag");
-	selectedCategories = params.getAll("category");
-	uncategorized = params.get("uncategorized");
+	const params = new URLSearchParams(location.hash.slice(1));
+	selectedTags = params.getAll("tag").filter(Boolean);
+	selectedCategories = params.getAll("category").filter(Boolean);
+	uncategorized = params.get("uncategorized") === "true";
 }
 
 function restoreFilters() {
@@ -114,44 +100,9 @@ function restoreFilters() {
 
 onMount(() => {
 	syncFilters();
-
-	// Move keyboard focus without replacing a shareable filter with the skip anchor.
-	const skip = document.querySelector('a[href="#swup-container"]');
-	function skipToContent(event: Event) {
-		const main = document.getElementById("swup-container");
-		if (!main || !location.hash) return;
-		event.preventDefault();
-		main.focus({ preventScroll: true });
-		main.scrollIntoView();
-	}
-	skip?.addEventListener("click", skipToContent);
-
-	// Swup replaces the current history entry for same-page links without
-	// firing hashchange. Give each filter its own entry, including "all posts".
-	let unbind: (() => void) | undefined;
-	function bindSwup() {
-		unbind = window.swup.hooks.before("link:click", ({ from, to, scroll }) => {
-			const hash = to.hash ?? "";
-			if (to.url !== from.url || hash === location.hash) return;
-			history.pushState(history.state, "", to.url + hash);
-			syncFilters();
-			// A shorter results list can cancel an in-flight scroll in WebKit.
-			// Start after Svelte has updated the list and its scroll range.
-			scroll.reset = false;
-			requestAnimationFrame(() => {
-				if (location.hash === hash)
-					window.scrollTo({ top: 0, behavior: "auto" });
-			});
-		});
-	}
-
-	if (window.swup) bindSwup();
-	else document.addEventListener("swup:enable", bindSwup, { once: true });
-	return () => {
-		skip?.removeEventListener("click", skipToContent);
-		document.removeEventListener("swup:enable", bindSwup);
-		unbind?.();
-	};
+	// Swup updates same-page filters without firing hashchange.
+	document.addEventListener("swup:link:click", syncFilters);
+	return () => document.removeEventListener("swup:link:click", syncFilters);
 });
 </script>
 

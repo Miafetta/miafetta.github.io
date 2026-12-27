@@ -53,6 +53,26 @@ function toggleScheme() {
 		}
 	}
 	switchScheme(seq[(i + 1) % seq.length]);
+	showModes(true);
+}
+
+function showModes(explicit = false) {
+	panelOpen =
+		window.matchMedia("(min-width: 64rem)").matches &&
+		(explicit ||
+			!document.querySelector(
+				":is(#search-panel, #display-setting):not([inert])",
+			));
+}
+
+function dismissOutside(event: Event) {
+	if (
+		panelOpen &&
+		event.target instanceof Element &&
+		!event.target.closest("#scheme-switch, #light-dark-panel")
+	) {
+		panelOpen = false;
+	}
 }
 
 function handleKeydown(event: KeyboardEvent) {
@@ -63,11 +83,11 @@ function handleKeydown(event: KeyboardEvent) {
 }
 </script>
 
-<svelte:document onkeydown={handleKeydown} />
+<svelte:document onkeydown={handleKeydown} onfocusin={dismissOutside} oninput={dismissOutside} onclick={dismissOutside} />
 
 <!-- z-50 make the panel higher than other float panels -->
 <div class="relative z-50" role="group" onmouseleave={() => (panelOpen = false)}>
-    <button aria-label={labels.lightDarkMode} aria-controls="light-dark-panel" aria-expanded={panelOpen} class="relative btn-plain scale-animation rounded-lg h-11 w-11 press-scale-90" id="scheme-switch" onclick={toggleScheme} onmouseenter={() => (panelOpen = window.matchMedia("(min-width: 64rem)").matches)}>
+    <button aria-label={labels.lightDarkMode} aria-controls="light-dark-panel" aria-expanded={panelOpen} class="relative btn-plain scale-animation rounded-lg h-11 w-11 press-scale-90" id="scheme-switch" onclick={toggleScheme} onmouseenter={() => showModes()}>
         <div class="absolute" class:opacity-0={mode !== LIGHT_MODE}>
             <InlineIcon icon="material-symbols:wb-sunny-outline-rounded" class="text-[1.25rem]" />
         </div>

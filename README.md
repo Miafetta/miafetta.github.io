@@ -71,7 +71,7 @@ Front Matter 编辑器使用 `lang` 字段；预览通过 `scripts/frontmatter-p
 | `scripts/` | 本地开发工具、图标生成和回归检查；不在浏览器执行 |
 | `patches/` | pnpm 应用的依赖补丁 |
 
-`GlobalStyles.astro` 和旧 `BlogPostData` 类型暂作预留；当前全局样式由布局显式引入，文章类型以 `astro:content` 的 `CollectionEntry<"posts">` 为准。`.astro/`、`dist/`、`node_modules/` 是已忽略的本地生成目录。
+全局样式由布局显式引入，文章类型以 `astro:content` 的 `CollectionEntry<"posts">` 为准。`.astro/`、`dist/`、`node_modules/` 是已忽略的本地生成目录。
 
 页面字体使用自托管的 Inter 和思源黑体 SC，代码使用 JetBrains Mono 和 Maple Mono NF CN。字体来源、许可及 WOFF2 重新生成方式见 [字体说明](src/assets/fonts/README.md)。
 

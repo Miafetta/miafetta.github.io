@@ -71,7 +71,7 @@ The Front Matter editor uses the `lang` field. Its preview uses `scripts/frontma
 | `scripts/` | Local tools, icon generation and regression checks; never executed in the browser |
 | `patches/` | Dependency patches applied by pnpm |
 
-`GlobalStyles.astro` and the legacy `BlogPostData` type remain reserved. Layouts explicitly import global styles; active posts use `CollectionEntry<"posts">` from `astro:content`. `.astro/`, `dist/` and `node_modules/` are ignored local output directories.
+Layouts explicitly import global styles. Posts use `CollectionEntry<"posts">` from `astro:content`. `.astro/`, `dist/` and `node_modules/` are ignored local output directories.
 
 The site self-hosts Inter and Source Han Sans SC for text, and JetBrains Mono and Maple Mono NF CN for code. See the [font notes](src/assets/fonts/README.md) for sources, licenses and WOFF2 regeneration.
 

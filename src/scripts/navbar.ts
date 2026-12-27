@@ -13,6 +13,11 @@ function setupPanel(buttonId: string) {
 	};
 
 	button.addEventListener("click", () => setOpen(panel.inert));
+	if (buttonId === "display-settings-switch") {
+		document.getElementById("search-bar")?.addEventListener("focusin", () => {
+			if (!panel.inert) setOpen(false);
+		});
+	}
 	document.addEventListener("click", (event) => {
 		const target = event.target;
 		if (panel.inert || !(target instanceof Element) || button.contains(target))

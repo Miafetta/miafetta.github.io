@@ -14,6 +14,7 @@ import {
 } from "../constants/constants";
 import I18nKey from "../i18n/i18nKey";
 import { formatI18n, i18n } from "../i18n/translation";
+import { url } from "../utils/url-utils";
 import Layout from "./Layout.astro";
 
 interface Props {
@@ -58,6 +59,7 @@ const {
 const hasBannerCredit =
 	siteConfig.banner.enable && siteConfig.banner.credit.enable;
 const hasBannerLink = !!siteConfig.banner.credit.url;
+const isArchive = Astro.url.pathname === url("/archive/");
 
 const mainPanelTop = siteConfig.banner.enable
 	? `calc(${BANNER_HEIGHT}vh - ${MAIN_PANEL_OVERLAPS_BANNER_HEIGHT}rem)`
@@ -66,7 +68,51 @@ const mainPanelTop = siteConfig.banner.enable
 
 <Layout title={title} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} image={image} canonical={canonical} hasMath={hasMath} noindex={noindex} publishedTime={publishedTime} modifiedTime={modifiedTime} articleTags={articleTags}>
 
-<a href="#swup-container" tabindex="0" data-no-swup
+<script is:inline data-swup-ignore-script define:vars={{ initialArchive: isArchive }}>
+    // Swup replaces main but keeps the skip link. The first main may still be parsing.
+    function onArchivePage() {
+        return document.getElementById("swup-container")?.hasAttribute("data-archive") ?? initialArchive;
+    }
+
+    // Install before the link can receive focus, even if a stylesheet delays this script.
+    document.addEventListener("click", (event) => {
+        if (event.target !== document.getElementById("skip-to-content") || !onArchivePage()) return;
+        event.preventDefault();
+        function skipToContent() {
+            const main = document.getElementById("swup-container");
+            main.focus({ preventScroll: true });
+            main.scrollIntoView();
+        }
+        if (document.getElementById("swup-container")) skipToContent();
+        else document.addEventListener("DOMContentLoaded", skipToContent, { once: true });
+    });
+
+    // Native fragment changes create a blank entry that Swup skips on Back.
+    // Swup starts at the saved index or 1, two frames before swup:enable.
+    let pageIndex = history.state?.index ?? 1;
+    function trackFragmentEntry(event) {
+        if (!window.swup) return;
+        const skipped = location.hash === "#swup-container";
+        if (event.type === "hashchange" && !onArchivePage()) {
+            const main = document.getElementById("swup-container");
+            if (skipped) main?.focus({ preventScroll: true });
+            else if (event.oldURL.endsWith("#swup-container") && main === document.activeElement) main.blur();
+        }
+        if (history.state?.source) {
+            pageIndex = history.state.index;
+            return;
+        }
+        if (!skipped && !onArchivePage()) return;
+        history.replaceState(
+            { ...history.state, source: "swup", index: pageIndex, url: location.href, random: Math.random() },
+            "",
+        );
+    }
+    document.addEventListener("swup:enable", trackFragmentEntry, { once: true });
+    document.addEventListener("astro:after-swap", trackFragmentEntry);
+    window.addEventListener("hashchange", trackFragmentEntry);
+</script>
+<a id="skip-to-content" href="#swup-container" tabindex="0" data-no-swup
    class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-[var(--card-bg)] focus:text-90 focus:shadow-lg focus:px-4 focus:py-3">
     {i18n(I18nKey.skipToContent)}
 </a>
@@ -117,7 +163,7 @@ const mainPanelTop = siteConfig.banner.enable
                 currentTags={currentTags}
             ></SideBar>
 
-            <main id="swup-container" tabindex="-1" class="transition-swup-fade row-start-1 lg:row-start-1 lg:col-start-2 overflow-hidden">
+            <main id="swup-container" data-archive={isArchive || undefined} tabindex="-1" class="transition-swup-fade row-start-1 lg:row-start-1 lg:col-start-2 overflow-hidden">
                 <div id="content-wrapper" class="onload-animation">
                     <!-- the overflow-hidden here prevent long text break the layout-->
                     <!-- make id different from windows.swup global property -->

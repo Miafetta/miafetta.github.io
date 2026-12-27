@@ -224,17 +224,169 @@ def check_interrupted_back(browser, base):
     page.context.close()
 
 
+def check_archive_return(page, links):
+    wait_for_scroll_end(page)
+    url, title = page.url, page.title()
+    count, top = links.count(), page.evaluate("scrollY")
+    visit(page, links.first)
+    expect(page.locator("#post-container")).to_be_visible()
+    page.go_back(wait_until="commit")
+    expect(page).to_have_url(url)
+    expect(page).to_have_title(title)
+    expect(links).to_have_count(count)
+    wait_for_scroll_end(page)
+    assert abs(page.evaluate("scrollY") - top) < 2
+
+
+def check_skip_history(browser, base):
+    page, errors = open_page(browser, base, 1440)
+    page.goto("/about/")
+    page.wait_for_function("!!window.swup")
+    about = page.title()
+    page.locator("#skip-to-content").press("Enter")
+    main = page.locator("main")
+    expect(main).to_be_focused()
+    scroll(page, 0)
+    page.locator('#navbar a[href="/archive/"]:visible').first.click()
+    expect(page.locator("main[data-archive]")).to_be_visible()
+    archive = page.title()
+    # The first return may restore native focus even when later returns lose it.
+    for _ in range(2):
+        page.go_back(wait_until="commit")
+        expect(page).to_have_url(base + "/about/#swup-container")
+        expect(page).to_have_title(about)
+        expect(page.locator("main[data-archive]")).to_have_count(0)
+        wait_for_scroll_end(page)
+        expect(main).to_be_focused()
+        page.go_forward(wait_until="commit")
+        expect(page).to_have_url(base + "/archive/")
+        expect(page).to_have_title(archive)
+        expect(page.locator("main[data-archive]")).to_be_visible()
+    assert not errors, errors
+    page.context.close()
+
+
+def check_pending_filter(browser, base):
+    page, errors = open_page(browser, base, 1440)
+    page.goto("/")
+    page.wait_for_function("!!window.swup")
+    pending = []
+    page.route("**/ArchivePanel.*.js", lambda route: pending.append(route), times=1)
+    page.locator('main a[href="/archive/#tag=Docker"]').first.click()
+    page.wait_for_function("""!document.documentElement.classList.contains('is-changing')
+        && document.querySelector('main astro-island[ssr]')""")
+    links = page.locator('main a[href^="/posts/"]')
+    docker = links.filter(has_text="#Docker").all_text_contents()
+    themed = links.filter(has_text="#美化").all_text_contents()
+    assert docker and themed and docker != themed
+    page.locator("#tags a").filter(has_text="美化").first.click()
+    assert len(pending) == 1
+    pending.pop().continue_()
+    expect(links).to_have_text(themed)
+    page.go_back(wait_until="commit")
+    expect(page).to_have_url(base + "/archive/#tag=Docker")
+    expect(links).to_have_text(docker)
+    page.go_forward(wait_until="commit")
+    expect(links).to_have_text(themed)
+    assert not errors, errors
+    page.context.close()
+
+
+def check_archive_loading(browser, base, archive="/archive/"):
+    for initial, fragment in (("", ""), ("#tag=Docker", "#tag=Docker"), ("", "#tag=Docker")):
+        page, errors = open_page(browser, base, 390)
+        # Firefox and WebKit delay window.load (and Swup) for the pending import.
+        via_home = browser.browser_type.name != "chromium"
+        if via_home:
+            page.goto("/")
+            page.wait_for_function("!!window.swup")
+        pending = []
+        chunk = "**/ArchivePanel.*.js"
+        page.route(chunk, lambda route: pending.append(route), times=1)
+        with page.expect_request(chunk):
+            if via_home:
+                page.evaluate("path => swup.navigate(path)", archive + initial)
+            else:
+                page.goto(archive + initial, wait_until="commit")
+        page.wait_for_function("""!!window.swup && !document.documentElement.classList.contains('is-changing')
+            && document.querySelector('main astro-island[ssr]')""")
+        index = page.evaluate("history.state.index")
+        if initial != fragment:
+            page.evaluate("hash => location.hash = hash", fragment)
+            page.wait_for_function("history.state?.source === 'swup'")
+        path = archive + fragment
+        links = page.locator('main a[href^="/posts/"]')
+        total = links.count()
+        docker = links.filter(has_text="#Docker").all_text_contents()
+        assert 0 < len(docker) < total
+        entries = page.evaluate("history.length")
+        skip = page.locator('a[href="#swup-container"]')
+        if via_home:
+            skip.focus()
+        else:
+            page.keyboard.press("Tab")
+        expect(skip).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(page.locator("main")).to_be_focused()
+        assert page.url == base + path
+        assert page.evaluate("n => history.length === n && history.state?.source === 'swup'", entries)
+        assert page.evaluate("history.state.index") == index
+        assert len(pending) == 1
+        pending.pop().continue_()
+        page.wait_for_function("document.querySelector('main astro-island:not([ssr])')")
+        expect(page).to_have_url(base + path)
+        expect(page.locator("main")).to_be_focused()
+        if fragment:
+            expect(links).to_have_text(docker)
+        else:
+            expect(links).to_have_count(total)
+        check_archive_return(page, links)
+        assert not errors, errors
+        page.context.close()
+
+
 def check_archive_bookmark(browser, base):
     page, errors = open_page(browser, base, 390)
     links = page.locator('main a[href^="/posts/"]')
-    page.goto("/archive/?tag=Docker")
+    page.goto("/archive/")
     page.wait_for_function("!!window.swup && document.querySelector('main astro-island:not([ssr])')")
-    filtered = links.evaluate_all("items => items.map(item => item.href)")
-    assert filtered
-    page.goto("about:blank")
-    page.goto("/archive/?tag=Docker#swup-container")
+    total = links.count()
+    docker = links.filter(has_text="#Docker").all_text_contents()
+    assert 0 < len(docker) < total
+    for fragment in ("", "#tag=Docker"):
+        if fragment:
+            page.evaluate("hash => location.hash = hash", fragment)
+            expect(links).to_have_text(docker)
+        else:
+            page.locator('a[href="#swup-container"]').press("Enter")
+            expect(page.locator("main")).to_be_focused()
+            # WebKit skips ordinary links in its default Tab order.
+            if browser.browser_type.name != "webkit":
+                page.keyboard.press("Tab")
+                expect(links.first).to_be_focused()
+        expect(page).to_have_url(base + "/archive/" + fragment)
+        check_archive_return(page, links)
+    # Opening the generated file directly must preserve its URL and Swup entry.
+    for fragment in ("", "#tag=Docker"):
+        path = "/archive/index.html" + fragment
+        page.goto(path)
+        page.wait_for_function("!!window.swup && document.querySelector('main astro-island:not([ssr])')")
+        entries = page.evaluate("history.length")
+        page.locator('a[href="#swup-container"]').press("Enter")
+        expect(page.locator("main")).to_be_focused()
+        assert page.url == base + path
+        assert page.evaluate("n => history.length === n && history.state?.source === 'swup'", entries)
+        if fragment:
+            expect(links).to_have_text(docker)
+        else:
+            expect(links).to_have_count(total)
+        check_archive_return(page, links)
+    # Retired query parameters must neither filter nor rewrite a normal fragment.
+    legacy = "/archive/?tag=Docker#swup-container"
+    page.goto(legacy)
     page.wait_for_function("!!window.swup && document.querySelector('main astro-island:not([ssr])')")
-    assert links.evaluate_all("items => items.map(item => item.href)") == filtered
+    expect(links).to_have_count(total)
+    assert page.url == base + legacy
     assert not errors, errors
     page.context.close()
 
@@ -508,6 +660,9 @@ def check_heading_levels(browser, base):
         item.tap()
         wait_for_chapter(page)
         assert page.evaluate("decodeURIComponent(location.hash.slice(1))") == heading.get_attribute("id")
+        expect(heading).to_be_focused()
+        page.keyboard.press("Tab")
+        expect(heading.locator("a.anchor")).to_be_focused()
         scroll(page, page.evaluate("scrollY + 80"))
         expect(page.locator("#navbar-wrapper")).to_have_css("opacity", "0")
         # Swup handles the heading's own permalink separately from TOC links.
@@ -675,6 +830,46 @@ def check_keyboard(browser, base):
     search.fill("New API")
     first = page.locator("#search-panel a").first
     expect(first).to_contain_text("New API")
+    palette = page.locator("#display-settings-switch")
+    palette.press("Enter")
+    expect(palette).to_have_attribute("aria-expanded", "true")
+    page.locator("#scheme-switch").hover()
+    expect(page.locator("#light-dark-panel")).to_have_js_property("inert", True)
+    expect(palette).to_have_attribute("aria-expanded", "true")
+    page.mouse.move(0, 0)
+    page.keyboard.press("Shift+Tab")
+    expect(search).to_be_focused()
+    expect(palette).to_have_attribute("aria-expanded", "false")
+    expect(first).to_contain_text("New API")
+    search.press("Escape")
+    expect(search).to_be_focused()
+    expect(page.locator("#search-panel")).to_have_js_property("inert", True)
+    search.fill("New API")
+    expect(first).to_contain_text("New API")
+    page.locator("#scheme-switch").hover()
+    expect(page.locator("#light-dark-panel")).to_have_js_property("inert", True)
+    expect(page.locator("#search-panel")).to_have_js_property("inert", False)
+    # Click without moving the pointer off the switch and back.
+    page.mouse.down()
+    page.mouse.up()
+    expect(page.locator("#search-panel")).to_have_js_property("inert", True)
+    expect(page.locator("#light-dark-panel")).to_have_js_property("inert", False)
+    expect(page.locator("#scheme-switch")).to_have_attribute("aria-expanded", "true")
+    assert page.evaluate("localStorage.theme") == "light"
+    page.keyboard.press("Escape")
+    expect(page.locator("#scheme-switch")).to_be_focused()
+    expect(page.locator("#light-dark-panel")).to_have_js_property("inert", True)
+    search.focus()
+    expect(search).to_have_value("New API")
+    expect(page.locator("#search-panel")).to_have_js_property("inert", False)
+    # Escape leaves focus in the field. Typing must also dismiss a subsequent hover.
+    search.press("Escape")
+    page.mouse.move(0, 0)
+    page.locator("#scheme-switch").hover()
+    expect(page.locator("#light-dark-panel")).to_have_js_property("inert", False)
+    search.fill("New API")
+    expect(first).to_contain_text("New API")
+    expect(page.locator("#light-dark-panel")).to_have_js_property("inert", True)
     search.dispatch_event("keydown", {"key": "Enter", "isComposing": True})
     expect(search).to_be_focused()
     search.press("ArrowDown")
@@ -733,6 +928,8 @@ def run(name, base):
             for test, args in [
                 (check_scrolled_home, ()),
                 (check_page_links, ()), (check_interrupted_back, ()),
+                (check_skip_history, ()), (check_pending_filter, ()),
+                (check_archive_loading, ()), (check_archive_loading, ("/archive/index.html",)),
                 (check_archive_bookmark, ()), (check_archive_scroll, ()),
                 (check_navigation, ()), (check_article_menu, ()),
                 (check_code, (390,)), (check_code, (320,)),

@@ -641,6 +641,27 @@ function setupSwup() {
 
 	window.swup.hooks.on("link:click", scrollFunction);
 
+	// Swup normally focuses the body at the end of every page swap.
+	window.swup.hooks.before("content:focus", (visit) => {
+		if (visit.history.popstate && location.hash === "#swup-container")
+			visit.a11y.focus = "#swup-container";
+	});
+
+	// Keep the current entry when a sidebar link is used before ArchivePanel mounts.
+	window.swup.hooks.before("link:click", ({ from, to, scroll }) => {
+		const hash = to.hash ?? "";
+		if (to.url !== from.url || hash === location.hash) return;
+		if (!document.querySelector("main[data-archive]")) return;
+		if (hash && !/^#(tag|category|uncategorized)=/.test(hash)) return;
+		history.pushState(history.state, "", to.url + hash);
+		// Let the list update before scrolling to its new top in WebKit.
+		scroll.reset = false;
+		requestAnimationFrame(() => {
+			if (location.hash === hash && currentUrl() === to.url)
+				window.scrollTo({ top: 0, behavior: "auto" });
+		});
+	});
+
 	// Start after Swup saves the outgoing position. Archive filters use the
 	// fragment for state, but ordinary fragments have their own destination.
 	window.swup.hooks.on("animation:out:start", (visit) => {
@@ -1345,6 +1366,9 @@ function initScrollPosition() {
 		() => {
 			requestAnimationFrame(async () => {
 				await document.fonts.ready;
+				// Let the first code-height measurement finish before restoring.
+				if (navigation?.type === "reload" && reading)
+					await new Promise(requestAnimationFrame);
 				if (pending.signal.aborted) return;
 				pending.abort();
 				// The scrollbar focus probe can still have a pending scroll

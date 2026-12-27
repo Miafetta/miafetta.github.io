@@ -13,6 +13,8 @@ const history = [];
 let frameId = 0;
 let Toc;
 class Element {
+    hasAttribute(name) { return name === "tabindex" && "tabIndex" in this; }
+    removeAttribute(name) { if (name === "tabindex") delete this.tabIndex; }
     addEventListener(type, handler, options) {
         listeners.push({ target: this, type, handler, capture: !!options?.capture });
     }
@@ -36,7 +38,14 @@ const wrapper = new Element();
 const desktop = new Element();
 desktop.matches = true;
 const heading = new Element();
+const permalink = new Anchor();
 heading.parentElement = new Element();
+heading.querySelector = () => permalink;
+heading.focus = options => {
+    assert.equal(heading.tabIndex, -1);
+    assert.equal(options.preventScroll, true);
+    document.activeElement = heading;
+};
 heading.scrollIntoView = options => {
     assert.equal(history.length, 1, "Save the previous scroll position before moving");
     scrolls.push(options);
@@ -77,6 +86,14 @@ assert.equal(toc.headings[0], heading, "TOC must initialize without animationend
 for (const listener of listeners.filter(l => l.type === "click")) listener.handler(new MouseEvent());
 assert.equal(scrolls.length, 1, "One click must scroll once");
 assert.equal(history.length, 1, "One click must add one history entry");
+assert.equal(document.activeElement, heading);
+assert.equal(permalink.tabIndex, 0);
+for (const blur of listeners.filter(l => l.type === "blur" && l.target === heading)) {
+    blur.handler();
+    heading.removeEventListener("blur", blur.handler);
+}
+assert.equal(heading.hasAttribute("tabindex"), false);
+assert.equal(permalink.hasAttribute("tabindex"), false);
 assert.equal(scrolls[0].behavior, "auto", "CSS must control reduced-motion scrolling");
 heading.getAttribute = () => "heading";
 toc.markVisibleSection([{ isIntersecting: true, target: {
